@@ -1,0 +1,10 @@
+config.yaml
+du_lieu/
+nhap/**/*.xlsx
+nhap/**/*.csv
+nhap/da_xu_ly/
+nhac_nen/*
+!nhac_nen/.gitkeep
+__pycache__/
+*.pyc
+.pytest_cache/

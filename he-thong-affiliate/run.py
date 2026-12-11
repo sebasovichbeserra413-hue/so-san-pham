@@ -1,0 +1,174 @@
+"""Bảng điều khiển dòng lệnh. Chạy: python run.py <lệnh>   (python run.py -h để xem danh sách)"""
+from __future__ import annotations
+
+import argparse
+import subprocess
+import sys
+from datetime import date, timedelta
+from pathlib import Path
+
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+
+from aff import bao_cao, quy_trinh  # noqa: E402
+from aff.kho import mo_kho  # noqa: E402
+from aff.tienich import DU_LIEU, GOC, bay_gio, ngay_ca, tai_cau_hinh  # noqa: E402
+
+TRANG_MAU = [
+    {"Mã trang": "01", "Tên trang": "SỬA: tên trang 1", "Luồng": "REUP", "Ngách": "DN", "Số video/ngày": 4},
+    {"Mã trang": "02", "Tên trang": "SỬA: tên trang 2", "Luồng": "REUP", "Ngách": "DD", "Số video/ngày": 4},
+    {"Mã trang": "03", "Tên trang": "SỬA: tên trang 3", "Luồng": "REUP", "Ngách": "GD", "Số video/ngày": 4},
+    {"Mã trang": "04", "Tên trang": "SỬA: tên trang 4", "Luồng": "REUP", "Ngách": "TT", "Số video/ngày": 4},
+    {"Mã trang": "05", "Tên trang": "SỬA: tên trang 5", "Luồng": "REUP", "Ngách": "DN", "Số video/ngày": 4},
+]
+
+
+def gui_zalo(bc, noi_dung: str):
+    if not noi_dung:
+        return
+    if bc.thu:
+        print("\n----- [THỬ] tin Zalo -----\n" + noi_dung + "\n--------------------------")
+        return
+    if bc.cd.bi_khoa("zalo"):
+        bc.nk.loi("zalo", "Gửi Zalo đang bị khóa; báo cáo vẫn có trong tab BAO_CAO và thư mục du_lieu/bao_cao")
+        return
+    from aff.zalo import gui_nhom
+
+    try:
+        with bc.trinh_duyet() as ctx:
+            gui_nhom(ctx, bc.cfg["zalo"]["ten_nhom"], noi_dung)
+        bc.cd.thanh_cong("zalo")
+    except Exception as e:
+        bc.loi("zalo", str(e))
+
+
+def chot_ca(bc, ngay: date):
+    try:
+        quy_trinh.theo_doi(bc)
+    except Exception as e:
+        bc.loi("theo_doi", str(e))
+    try:
+        bao_cao.nhap_bao_cao_shopee(bc.kho, bc.cfg, bc.nk)
+    except Exception as e:
+        bc.nk.loi("bao_cao_shopee", str(e))
+    bao_cao.dong_ca(bc.kho, ngay)
+    ghi = bao_cao.sang_loc(bc.kho, bc.cfg, bc.nk)
+    noi_dung, dong = bao_cao.tong_hop(bc.kho, bc.cfg, ngay, bc.nk.canh_bao, ghi, bc.cd.dang_khoa())
+    bc.kho.them("BAO_CAO", [dong])
+    d = DU_LIEU / "bao_cao"
+    d.mkdir(parents=True, exist_ok=True)
+    (d / f"{ngay.isoformat()}.txt").write_text(noi_dung, encoding="utf-8")
+    gui_zalo(bc, noi_dung)
+    print(noi_dung)
+
+
+def lenh_dang_nhap(cfg):
+    from aff.trinh_duyet import mo
+
+    with mo(cfg) as ctx:
+        for url in ("https://business.facebook.com/", "https://www.xiaohongshu.com/", "https://chat.zalo.me/",
+                    "https://affiliate.shopee.vn/"):
+            ctx.new_page().goto(url)
+        input("Đăng nhập Facebook (tài khoản quản lý Trang), Rednote, Zalo (quét QR), Shopee trên các tab vừa mở.\n"
+              "Xong thì quay lại đây bấm Enter để lưu phiên đăng nhập... ")
+
+
+def lenh_cai_lich(cfg):
+    if sys.platform != "win32":
+        sys.exit("Lệnh này chỉ chạy trên Windows.")
+    py = Path(sys.executable)
+    run = GOC / "run.py"
+    ld = cfg["lich_dang"]
+
+    def tac_vu(ten, gio_list, lenh):
+        trig = ",".join(f'(New-ScheduledTaskTrigger -Daily -At "{g}")' for g in gio_list)
+        return (f'$a = New-ScheduledTaskAction -Execute "{py}" -Argument \'"{run}" {lenh}\' -WorkingDirectory "{GOC}"\n'
+                f'Register-ScheduledTask -TaskName "{ten}" -Action $a -Trigger @({trig}) -Settings $s -Force | Out-Null\n'
+                f'Write-Output "Đã tạo lịch {ten}: {", ".join(gio_list)}"\n')
+
+    ps = ("$s = New-ScheduledTaskSettingsSet -WakeToRun -StartWhenAvailable -MultipleInstances IgnoreNew "
+          "-ExecutionTimeLimit (New-TimeSpan -Hours 5)\n")
+    ps += tac_vu("AFF_ChayDem", [ld["gio_chay_dem"]], "chay-dem")
+    ps += tac_vu("AFF_DangBai", ld["khung_gio"], "dang-bai")
+    ps += tac_vu("AFF_TheoDoi", ld["gio_theo_doi"], "theo-doi")
+    f = DU_LIEU / "cai_lich.ps1"
+    DU_LIEU.mkdir(exist_ok=True)
+    f.write_text(ps, encoding="utf-8-sig")
+    subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(f)], check=False)
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Hệ thống Shopee Affiliate → Rednote → Reels Facebook")
+    ap.add_argument("lenh", choices=[
+        "khoi-tao", "dang-nhap", "nhap-san-pham", "chuan-bi", "dang-bai", "theo-doi", "chot-ca", "chay-dem",
+        "dung-thu", "mo-khoa", "trang-thai", "cai-lich"])
+    ap.add_argument("tham_so", nargs="?", help="mo-khoa: tên bước | dung-thu: file video")
+    ap.add_argument("--thu", action="store_true", help="chạy thử: không mở trình duyệt, không đăng, không gửi Zalo")
+    ap.add_argument("--ngay", help="YYYY-MM-DD (mặc định: hôm nay / ca vừa kết thúc)")
+    ap.add_argument("--khong-cho", action="store_true", help="dang-bai: bỏ qua thời gian chờ ngẫu nhiên")
+    a = ap.parse_args()
+    cfg = tai_cau_hinh()
+
+    if a.lenh == "dang-nhap":
+        return lenh_dang_nhap(cfg)
+    if a.lenh == "cai-lich":
+        return lenh_cai_lich(cfg)
+    if a.lenh == "dung-thu":
+        from aff import dung_video
+        from aff.noi_dung import tao_noi_dung
+
+        nguon = Path(a.tham_so or "")
+        if not nguon.exists():
+            sys.exit("Cách dùng: python run.py dung-thu duong_dan_video.mp4")
+        nd = tao_noi_dung("cây lau nhà 360 độ", "DN", nguon.name)
+        ra = DU_LIEU / "video_dung" / f"thu_{nguon.stem}.mp4"
+        ra.parent.mkdir(parents=True, exist_ok=True)
+        print(dung_video.dung(nguon, ra, nd["Tiêu đề video"], nd["Lời bình"], cfg), "->", ra)
+        return
+
+    kho = mo_kho(cfg)
+    bc = quy_trinh.BoiCanh(cfg, kho, thu=a.thu)
+    hom_nay = date.fromisoformat(a.ngay) if a.ngay else bay_gio().date()
+
+    if a.lenh == "khoi-tao":
+        kho.khoi_tao()
+        if not kho.doc("TRANG"):
+            kho.them("TRANG", TRANG_MAU)
+        print("Đã tạo/cập nhật các tab. Điền tab TRANG (Tên trang, Page ID, Ngách) và NGUON_THEO_DOI.")
+    elif a.lenh == "mo-khoa":
+        bc.cd.mo_khoa(a.tham_so or "tat-ca")
+        print("Đã mở khóa:", a.tham_so or "tất cả các bước")
+    elif a.lenh == "trang-thai":
+        print("Bước đang khóa:", bc.cd.dang_khoa() or "không có")
+        dem = {}
+        for h in kho.doc("HANG_DOI"):
+            if h["Ngày"] == hom_nay.isoformat():
+                dem[h["Trạng thái"]] = dem.get(h["Trạng thái"], 0) + 1
+        print(f"Hàng đợi {hom_nay}:", dem or "trống")
+    elif a.lenh == "nhap-san-pham":
+        from aff.shopee import nhap_san_pham
+
+        nhap_san_pham(kho, cfg, bc.nk)
+    elif a.lenh == "chuan-bi":
+        print(quy_trinh.chuan_bi(bc, hom_nay))
+        gui_zalo(bc, bao_cao.tin_cho_duyet(kho, hom_nay, bc.nk.canh_bao))
+    elif a.lenh == "dang-bai":
+        quy_trinh.dang_bai(bc, cho=not a.khong_cho)
+    elif a.lenh == "theo-doi":
+        kq = quy_trinh.theo_doi(bc)
+        if kq["xu_huong_moi"]:
+            gui_zalo(bc, "🔥 Video lên xu hướng, vào Sheet tick 'Duyệt gắn link':\n" + "\n".join(
+                f"- {h['Mã bài']} | {h.get('Tên trang') or h['Mã trang']} | {h['Sub_ID']} | {h.get('View')} view | {h.get('Link bài')}"
+                for h in kq["xu_huong_moi"]))
+    elif a.lenh == "chot-ca":
+        chot_ca(bc, date.fromisoformat(a.ngay) if a.ngay else ngay_ca())
+    elif a.lenh == "chay-dem":
+        chot_ca(bc, ngay_ca())
+        bc.nk.canh_bao.clear()
+        ngay_moi = bay_gio().date() if bay_gio().hour < 4 else bay_gio().date() + timedelta(days=1)
+        print(quy_trinh.chuan_bi(bc, ngay_moi))
+        gui_zalo(bc, bao_cao.tin_cho_duyet(kho, ngay_moi, bc.nk.canh_bao))
+
+
+if __name__ == "__main__":
+    main()

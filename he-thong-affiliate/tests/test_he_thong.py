@@ -1,0 +1,182 @@
+"""Kiểm thử các phần chạy được không cần mạng: lọc sản phẩm, Sub_ID, link, lên lịch, dựng video, báo cáo."""
+import shutil
+import subprocess
+import sys
+from datetime import date, datetime, timedelta
+from pathlib import Path
+
+import openpyxl
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from aff import bao_cao, quy_trinh, shopee, tienich  # noqa: E402
+from aff.kho import KhoCucBo, TT_CHO_DUYET, TT_DA_DANG, TT_SAN_SANG, TT_THIEU_VIDEO, VID_MOI  # noqa: E402
+from aff.noi_dung import caption_hop_le, tao_noi_dung  # noqa: E402
+from aff.tu_khoa import nhan_ngach, sinh_tu_khoa  # noqa: E402
+
+
+@pytest.mark.parametrize("vao,ra", [("1,2K", 1200), ("3,4 N", 3400), ("1.5 Tr", 1500000), ("1.2万", 12000),
+                                     ("10w", 100000), ("523", 523), ("1.234", 1234), ("12K lượt xem", 12000),
+                                     ("abc", None)])
+def test_so_luot(vao, ra):
+    assert tienich.so_luot(vao) == ra
+
+
+@pytest.mark.parametrize("vao,ra", [("₫150.000", 150000), ("150,000", 150000), (189000, 189000),
+                                     ("120.000 - 180.000", 120000), ("99000", 99000)])
+def test_so_tien(vao, ra):
+    assert tienich.so_tien(vao) == ra
+
+
+@pytest.mark.parametrize("vao,ra", [("10%", 10), ("7,5%", 7.5), (0.12, 12), ("8", 8)])
+def test_phan_tram(vao, ra):
+    assert tienich.phan_tram(vao) == ra
+
+
+def test_sub_id_va_link():
+    sub = shopee.tao_sub_id("reup", "dn", "1")
+    assert sub == "REUP_DN_01"
+    link = shopee.tao_link("https://shopee.vn/Cay-lau-nha-i.123.456?sp_atk=abc", "17300000000", sub)
+    assert "sub_id=REUP_DN_01" in link and "sp_atk" not in link and "affiliate_id=17300000000" in link
+    assert shopee.link_hop_le(link, sub)
+    assert shopee.ma_sp_tu_link("https://shopee.vn/Cay-lau-nha-i.123.456") == "123_456"
+
+
+def test_ngach_va_tu_khoa():
+    assert nhan_ngach("Cây lau nhà 360 độ thông minh tự vắt") == "DN"
+    assert nhan_ngach("Serum vitamin C dưỡng trắng da") == "DD"
+    assert nhan_ngach("Dây kháng lực tập mông") == "GD"
+    assert nhan_ngach("Dây đèn led trang trí Tết nháy 7 màu") == "TT"
+    tk = sinh_tu_khoa("Cây lau nhà 360 độ", "DN")
+    assert tk[0] == "拖把" and any("测评" in k for k in tk)
+
+
+def test_caption_khong_co_link():
+    for ng in ("DN", "DD", "GD", "TT"):
+        assert caption_hop_le(tao_noi_dung("abc", ng, "x")["Caption"])
+    assert not caption_hop_le("mua ngay https://s.shopee.vn/abc")
+
+
+def test_chon_khung():
+    k = ["07:00", "11:30", "14:30", "17:30", "20:30"]
+    assert quy_trinh.chon_khung(4, k) == ["07:00", "11:30", "17:30", "20:30"]
+    assert quy_trinh.chon_khung(3, k) == ["07:00", "14:30", "20:30"]
+    assert quy_trinh.chon_khung(5, k) == k
+
+
+# ---------------------------------------------------------------- luồng đầy đủ trên kho cục bộ
+@pytest.fixture
+def moi_truong(tmp_path, monkeypatch):
+    monkeypatch.setattr(tienich, "DU_LIEU", tmp_path / "du_lieu")
+    monkeypatch.setattr(quy_trinh, "DU_LIEU", tmp_path / "du_lieu")
+    cfg = tienich.tai_cau_hinh(tmp_path / "khong_co.yaml")
+    cfg["shopee"]["affiliate_id"] = "17300000000"
+    cfg["shopee"]["thu_muc_nhap"] = str(tmp_path / "nhap" / "san_pham")
+    cfg["shopee"]["thu_muc_bao_cao"] = str(tmp_path / "nhap" / "bao_cao")
+    cfg["video"]["giong_doc"] = "thu"
+    cfg["video"]["thu_muc_nhac"] = str(tmp_path / "nhac")
+    cfg["lich_dang"]["ngay_bat_dau"] = date.today().isoformat()
+    kho = KhoCucBo(tmp_path / "sheet")
+    kho.khoi_tao()
+    kho.them("TRANG", [
+        {"Mã trang": "01", "Tên trang": "Nhà Sạch", "Page ID": "111", "Luồng": "REUP", "Ngách": "DN", "Số video/ngày": 4},
+        {"Mã trang": "02", "Tên trang": "Da Xinh", "Page ID": "222", "Luồng": "REUP", "Ngách": "DD", "Số video/ngày": 3},
+    ])
+    # file Excel kiểu Shopee
+    Path(cfg["shopee"]["thu_muc_nhap"]).mkdir(parents=True)
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.append(["Danh sách sản phẩm xuất từ Shopee"])
+    ws.append(["Tên sản phẩm", "Giá", "Tỷ lệ hoa hồng", "Hoa hồng Xtra", "Đã bán", "Link sản phẩm"])
+    ws.append(["[HCM] Cây lau nhà 360 độ tự vắt - tặng 2 bông", "189.000", "3%", "10%", "2,5k", "https://shopee.vn/a-i.1.11"])
+    ws.append(["Chai xịt tẩy dầu mỡ nhà bếp", "125000", "2%", "8%", "900", "https://shopee.vn/b-i.1.12"])
+    ws.append(["Máy hút bụi cầm tay mini", "450000", "3%", "12%", "100", "https://shopee.vn/c-i.1.13"])   # giá cao
+    ws.append(["Serum vitamin C sáng da", "210000", "2%", "4%", "300", "https://shopee.vn/d-i.1.14"])    # HH 6% < 7
+    ws.append(["Mặt nạ ngủ cấp ẩm", "159000", "3%", "9%", "5000", "https://shopee.vn/e-i.1.15"])
+    wb.save(Path(cfg["shopee"]["thu_muc_nhap"]) / "sp.xlsx")
+    bc = quy_trinh.BoiCanh(cfg, kho, thu=True)
+    return cfg, kho, bc, tmp_path
+
+
+def _video_mau(f: Path, giay=10):
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", f"testsrc2=size=720x1280:rate=30:duration={giay}",
+                    "-f", "lavfi", "-i", f"sine=frequency=400:duration={giay}", "-c:v", "libx264", "-c:a", "aac", str(f)],
+                   check=True)
+
+
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="cần ffmpeg")
+def test_luong_day_du(moi_truong):
+    cfg, kho, bc, tmp = moi_truong
+    hom_nay = date.today()
+
+    shopee.nhap_san_pham(kho, cfg, bc.nk)
+    sp = {s["Mã SP"]: s for s in kho.doc("SAN_PHAM")}
+    assert sp["1_11"]["Trạng thái"] == "ĐANG DÙNG" and sp["1_11"]["Ngách"] == "DN"
+    assert sp["1_13"]["Trạng thái"].startswith("LOẠI") and sp["1_14"]["Trạng thái"].startswith("LOẠI")
+    assert sp["1_11"]["Từ khóa Rednote"].startswith("拖把")
+
+    assert quy_trinh.len_lich(bc, hom_nay) == 7
+    assert quy_trinh.len_lich(bc, hom_nay) == 0          # chạy lại không tạo trùng
+    hang = kho.doc("HANG_DOI")
+    assert {h["Sub_ID"] for h in hang} == {"REUP_DN_01", "REUP_DD_02"}
+    assert all("sub_id=" + h["Sub_ID"] in h["Link Sub_ID"] for h in hang)
+
+    # giả lập video nguồn đã tải cho 1 sản phẩm DN và 1 sản phẩm DD
+    f1, f2 = tmp / "v1.mp4", tmp / "v2.mp4"
+    _video_mau(f1)
+    _video_mau(f2)
+    kho.them("VIDEO_NGUON", [
+        {"Mã video": "a" * 24, "Mã SP": "1_11", "Ngách": "DN", "File gốc": str(f1), "Trạng thái": VID_MOI, "Từ khóa": "拖把"},
+        {"Mã video": "b" * 24, "Mã SP": "1_15", "Ngách": "DD", "File gốc": str(f2), "Trạng thái": VID_MOI, "Từ khóa": "面膜"},
+    ])
+    assert quy_trinh.gan_video(bc, hom_nay) == 2
+    assert quy_trinh.dung_cac_video(bc, hom_nay) == 2
+    hang = {h["Mã bài"]: h for h in kho.doc("HANG_DOI")}
+    da_dung = [h for h in hang.values() if h["File dựng"]]
+    assert len(da_dung) == 2 and all(h["Trạng thái"] == TT_CHO_DUYET for h in da_dung)   # 10 ngày đầu: chờ duyệt
+    assert all(Path(h["File dựng"]).exists() for h in da_dung)
+    assert sum(h["Trạng thái"] == TT_THIEU_VIDEO for h in hang.values()) == 5
+
+    # chưa tick duyệt -> không có gì để đăng; tick 1 bài -> có 1 bài
+    luc = datetime.combine(hom_nay, datetime.strptime("23:00", "%H:%M").time())
+    assert quy_trinh.hang_can_dang(bc, luc) == []
+    kho.sua("HANG_DOI", "Mã bài", {da_dung[0]["Mã bài"]: {"Duyệt đăng": "TRUE"}})
+    can = quy_trinh.hang_can_dang(bc, luc)
+    assert len(can) == 1 and quy_trinh.kiem_tra_truoc_khi_dang(can[0]) == ""
+
+
+def test_bao_cao_va_sang_loc(moi_truong):
+    cfg, kho, bc, tmp = moi_truong
+    hom_nay = date.today()
+    gio = (datetime.now() - timedelta(hours=3)).strftime("%Y-%m-%d %H:%M")
+    hang = []
+    for i in range(6):
+        hang.append({"Mã bài": f"x{i}", "Ngày": hom_nay.isoformat(), "Mã trang": "01", "Sub_ID": "REUP_DN_01",
+                     "Sản phẩm": "Cây lau nhà", "Giá": 189000, "Tổng HH %": 13, "Trạng thái": TT_DA_DANG,
+                     "Giờ đăng thực": gio, "View": "1,5K", "Trạng thái link": "CHỜ LÊN XU HƯỚNG"})
+        hang.append({"Mã bài": f"y{i}", "Ngày": hom_nay.isoformat(), "Mã trang": "02", "Sub_ID": "REUP_DD_02",
+                     "Sản phẩm": "Mặt nạ", "Giá": 159000, "Tổng HH %": 12, "Trạng thái": TT_DA_DANG,
+                     "Giờ đăng thực": gio, "View": "40"})
+    kho.them("HANG_DOI", hang)
+    ghi = bao_cao.sang_loc(kho, cfg, bc.nk)
+    tt = {t["Mã trang"]: t["Trạng thái"] for t in kho.doc("TRANG")}
+    assert tt["01"] == "ƯU TIÊN" and tt["02"] == "CẦN LOẠI BỎ" and len(ghi) == 2
+    # trang bị loại không được tự đăng nữa
+    assert not quy_trinh.trang_duoc_tu_dang({"Trạng thái": "CẦN LOẠI BỎ"})
+
+    # báo cáo Shopee theo Sub_ID (file đơn hàng)
+    d = Path(cfg["shopee"]["thu_muc_bao_cao"])
+    d.mkdir(parents=True)
+    (d / "don_hang.csv").write_text(
+        "ID đơn hàng,Thời gian đặt hàng,Sub_id1,Giá trị đơn hàng(₫),Hoa hồng ròng tiếp thị liên kết(₫)\n"
+        f"A1,{hom_nay} 10:00:00,REUP_DN_01----,189000,24570\n"
+        f"A1,{hom_nay} 10:00:00,REUP_DN_01----,50000,6500\n"
+        f"A2,{hom_nay} 12:00:00,REUP_DD_02----,159000,19080\n", encoding="utf-8")
+    assert bao_cao.nhap_bao_cao_shopee(kho, cfg, bc.nk) == 2
+    hq = {r["Sub_ID"]: r for r in kho.doc("HIEU_QUA_SUBID")}
+    assert hq["REUP_DN_01"]["Đơn"] == "1" and hq["REUP_DN_01"]["Hoa hồng"] == "31070"
+
+    noi_dung, dong = bao_cao.tong_hop(kho, cfg, hom_nay, [], ghi, {})
+    assert "Đã đăng: 12/12" in noi_dung and "REUP_DN_01" in noi_dung and dong["Hoa hồng ngày"] == 31070 + 19080
+    print(noi_dung)

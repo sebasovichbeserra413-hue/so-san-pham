@@ -1,0 +1,235 @@
+"""Kho dữ liệu: Google Sheet (chạy thật) hoặc CSV cục bộ (chạy thử). Cùng một giao diện."""
+from __future__ import annotations
+
+import csv
+from pathlib import Path
+
+from .tienich import DU_LIEU, duong_dan
+
+# ---- Trạng thái dùng chung
+TT_TRANG_HOAT_DONG = "HOẠT ĐỘNG"
+TT_TRANG_UU_TIEN = "ƯU TIÊN"
+TT_TRANG_LOAI = "CẦN LOẠI BỎ"
+TT_TRANG_DUNG = "TẠM DỪNG"
+
+TT_CHO_VIDEO = "CHỜ VIDEO"
+TT_THIEU_VIDEO = "THIẾU VIDEO"
+TT_CHO_DUNG = "CHỜ DỰNG"
+TT_CHO_DUYET = "CHỜ DUYỆT"
+TT_SAN_SANG = "SẴN SÀNG"
+TT_DA_DANG = "ĐÃ ĐĂNG"
+TT_LOI = "LỖI"
+TT_QUA_HAN = "QUÁ HẠN"
+TT_BO = "BỎ"
+
+LINK_CHO_XU_HUONG = "CHỜ LÊN XU HƯỚNG"
+LINK_CHO_DUYET = "CHỜ DUYỆT GẮN"
+LINK_DA_GAN = "ĐÃ GẮN"
+
+VID_MOI = "MỚI"
+VID_DA_GAN = "ĐÃ GÁN"
+VID_LOAI = "LOẠI"
+
+# ---- Các tab và cột (cột thêm tay ở cuối tab vẫn được giữ nguyên)
+TAB = {
+    "TRANG": ["Mã trang", "Tên trang", "Page ID", "Link trang", "Luồng", "Ngách", "Sub_ID",
+              "Số video/ngày", "Trạng thái", "View TB", "Số video tính", "Mốc sàng lọc", "Ghi chú"],
+    "SAN_PHAM": ["Mã SP", "Tên sản phẩm", "Tên ngắn", "Ngách", "Giá", "HH gốc %", "HH Xtra %", "Tổng HH %",
+                 "HH ước tính", "Đã bán", "Còn hàng", "Link gốc", "Điểm", "Từ khóa Rednote", "Ngày nhập",
+                 "Lần dùng cuối", "Số lần dùng", "Trạng thái"],
+    "NGUON_THEO_DOI": ["Link tài khoản Rednote", "Tên", "Ngách", "Bật", "Lần quét cuối", "Ghi chú"],
+    "VIDEO_NGUON": ["Mã video", "Link Rednote", "Tiêu đề", "Tài khoản", "Ngách", "Mã SP", "Từ khóa",
+                    "Lượt thích", "Ngày đăng gốc", "File gốc", "Thời lượng", "Trạng thái", "Ngày tìm"],
+    "HANG_DOI": ["Mã bài", "Ngày", "Khung giờ", "Mã trang", "Tên trang", "Sub_ID", "Mã SP", "Sản phẩm",
+                 "Giá", "Tổng HH %", "Mã video", "Nguồn", "Từ khóa", "File dựng", "Tiêu đề video",
+                 "Lời bình", "Caption", "Link Sub_ID", "Bình luận link", "Duyệt đăng", "Trạng thái",
+                 "Giờ đăng thực", "Link bài", "View", "Giờ đo view", "Duyệt gắn link", "Trạng thái link",
+                 "Ghi chú"],
+    "HIEU_QUA_SUBID": ["Khóa", "Ngày", "Sub_ID", "Click", "Đơn", "Doanh thu", "Hoa hồng", "Nguồn file"],
+    "BAO_CAO": ["Ngày", "Kế hoạch", "Đã đăng", "Lỗi", "Thiếu video", "Click", "Đơn", "Hoa hồng ngày",
+                "Hoa hồng tháng", "% mục tiêu", "Nội dung"],
+    "NHAT_KY": ["Thời gian", "Bước", "Mức", "Nội dung"],
+}
+O_TICK = {"HANG_DOI": ["Duyệt đăng", "Duyệt gắn link"], "NGUON_THEO_DOI": ["Bật"]}
+
+
+def _gia_tri(v):
+    if isinstance(v, bool):
+        return v
+    if v is None:
+        return ""
+    return v
+
+
+class KhoCucBo:
+    """Mỗi tab là 1 file CSV (mở bằng Excel được) trong du_lieu/sheet_cuc_bo."""
+
+    def __init__(self, thu_muc: Path | None = None):
+        self.dir = thu_muc or DU_LIEU / "sheet_cuc_bo"
+        self.dir.mkdir(parents=True, exist_ok=True)
+
+    def _f(self, tab):
+        return self.dir / f"{tab}.csv"
+
+    def _tieu_de(self, tab):
+        f = self._f(tab)
+        if not f.exists():
+            return list(TAB[tab])
+        with f.open(encoding="utf-8-sig", newline="") as fh:
+            return next(csv.reader(fh), list(TAB[tab]))
+
+    def khoi_tao(self):
+        for tab, cot in TAB.items():
+            if not self._f(tab).exists():
+                self._ghi(tab, cot, [])
+            else:
+                cu = self._tieu_de(tab)
+                thieu = [c for c in cot if c not in cu]
+                if thieu:
+                    self._ghi(tab, cu + thieu, self.doc(tab))
+
+    def _ghi(self, tab, cot, dong):
+        with self._f(tab).open("w", encoding="utf-8-sig", newline="") as fh:
+            w = csv.writer(fh)
+            w.writerow(cot)
+            for d in dong:
+                w.writerow([_chuoi(d.get(c, "")) for c in cot])
+
+    def doc(self, tab) -> list[dict]:
+        f = self._f(tab)
+        if not f.exists():
+            return []
+        with f.open(encoding="utf-8-sig", newline="") as fh:
+            kq = []
+            for i, d in enumerate(csv.DictReader(fh)):
+                d["_dong"] = i + 2
+                kq.append(d)
+            return kq
+
+    def them(self, tab, dong: list[dict]):
+        if not dong:
+            return
+        cot = self._tieu_de(tab)
+        cu = self.doc(tab)
+        self._ghi(tab, cot, cu + dong)
+
+    def sua(self, tab, cot_khoa: str, thay_doi: dict):
+        """thay_doi = {giá trị khóa: {cột: giá trị mới}}"""
+        if not thay_doi:
+            return
+        cot = self._tieu_de(tab)
+        dong = self.doc(tab)
+        for d in dong:
+            k = d.get(cot_khoa)
+            if k in thay_doi:
+                d.update(thay_doi[k])
+        self._ghi(tab, cot, dong)
+
+
+def _chuoi(v):
+    if isinstance(v, bool):
+        return "TRUE" if v else "FALSE"
+    return v
+
+
+class KhoGoogle:
+    def __init__(self, sheet_id: str, file_khoa: Path):
+        import gspread
+
+        gc = gspread.service_account(filename=str(file_khoa))
+        self.ss = gc.open_by_key(sheet_id)
+        self._ws = {}
+        self._td = {}
+
+    def _bang(self, tab):
+        if tab not in self._ws:
+            self._ws[tab] = self.ss.worksheet(tab)
+        return self._ws[tab]
+
+    def _tieu_de(self, tab):
+        if tab not in self._td:
+            self._td[tab] = self._bang(tab).row_values(1)
+        return self._td[tab]
+
+    def khoi_tao(self):
+        import gspread
+
+        co_san = {w.title: w for w in self.ss.worksheets()}
+        yeu_cau = []
+        for tab, cot in TAB.items():
+            if tab not in co_san:
+                ws = self.ss.add_worksheet(title=tab, rows=2000, cols=max(len(cot), 26))
+                ws.update(range_name="A1", values=[cot])
+            else:
+                ws = co_san[tab]
+                cu = ws.row_values(1)
+                thieu = [c for c in cot if c not in cu]
+                if thieu:
+                    ws.update(range_name=gspread.utils.rowcol_to_a1(1, len(cu) + 1), values=[thieu])
+            self._ws[tab] = ws
+            td = ws.row_values(1)
+            self._td[tab] = td
+            yeu_cau.append({"repeatCell": {
+                "range": {"sheetId": ws.id, "startRowIndex": 0, "endRowIndex": 1},
+                "cell": {"userEnteredFormat": {"textFormat": {"bold": True},
+                                               "backgroundColor": {"red": 1, "green": 0.93, "blue": 0.8}}},
+                "fields": "userEnteredFormat(textFormat,backgroundColor)"}})
+            yeu_cau.append({"updateSheetProperties": {
+                "properties": {"sheetId": ws.id, "gridProperties": {"frozenRowCount": 1}},
+                "fields": "gridProperties.frozenRowCount"}})
+            for c in O_TICK.get(tab, []):
+                j = td.index(c)
+                yeu_cau.append({"setDataValidation": {
+                    "range": {"sheetId": ws.id, "startRowIndex": 1, "endRowIndex": 2000,
+                              "startColumnIndex": j, "endColumnIndex": j + 1},
+                    "rule": {"condition": {"type": "BOOLEAN"}}}})
+        self.ss.batch_update({"requests": yeu_cau})
+
+    def doc(self, tab) -> list[dict]:
+        gt = self._bang(tab).get_all_values()
+        if not gt:
+            return []
+        td = gt[0]
+        self._td[tab] = td
+        kq = []
+        for i, hang in enumerate(gt[1:]):
+            if not any(str(x).strip() for x in hang):
+                continue
+            d = {c: (hang[j] if j < len(hang) else "") for j, c in enumerate(td) if c}
+            d["_dong"] = i + 2
+            kq.append(d)
+        return kq
+
+    def them(self, tab, dong: list[dict]):
+        if not dong:
+            return
+        td = self._tieu_de(tab)
+        self._bang(tab).append_rows([[_gia_tri(d.get(c, "")) for c in td] for d in dong],
+                                    value_input_option="RAW", table_range="A1")
+
+    def sua(self, tab, cot_khoa: str, thay_doi: dict):
+        import gspread
+
+        if not thay_doi:
+            return
+        # đọc lại để lấy đúng số dòng hiện tại (phòng khi người dùng chèn/xóa dòng)
+        dong = self.doc(tab)
+        td = self._td[tab]
+        du_lieu = []
+        for d in dong:
+            k = d.get(cot_khoa)
+            if k not in thay_doi:
+                continue
+            for c, v in thay_doi[k].items():
+                if c in td:
+                    du_lieu.append({"range": gspread.utils.rowcol_to_a1(d["_dong"], td.index(c) + 1),
+                                    "values": [[_gia_tri(v)]]})
+        for i in range(0, len(du_lieu), 400):
+            self._bang(tab).batch_update(du_lieu[i:i + 400], value_input_option="RAW")
+
+
+def mo_kho(cfg: dict):
+    g = cfg["google_sheet"]
+    if g.get("che_do_cuc_bo"):
+        return KhoCucBo()
+    return KhoGoogle(g["id"], duong_dan(g["file_khoa"]))

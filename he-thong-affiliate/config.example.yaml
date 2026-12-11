@@ -1,0 +1,83 @@
+# ===================================================================
+#  CẤU HÌNH HỆ THỐNG AFFILIATE — sao chép file này thành config.yaml
+#  rồi sửa các dòng có chữ "SỬA". Dòng nào không sửa sẽ dùng mặc định.
+# ===================================================================
+
+google_sheet:
+  id: "SUA_ID_GOOGLE_SHEET"            # SỬA: đoạn mã giữa /d/ và /edit trong link Google Sheet
+  file_khoa: "du_lieu/google_key.json" # file JSON của service account (xem README mục 2)
+  che_do_cuc_bo: false                 # true = lưu CSV trong du_lieu/sheet_cuc_bo (chạy thử không cần Google)
+
+trinh_duyet:
+  # Cốc Cốc dựa trên Chromium nên điều khiển được. Để trống = dùng Chromium của Playwright.
+  duong_dan: "C:/Program Files/CocCoc/Browser/Application/browser.exe"
+  thu_muc_ho_so: "du_lieu/ho_so_trinh_duyet"   # hồ sơ riêng cho máy tự chạy (đăng nhập 1 lần)
+  an_cua_so: false
+
+ngach:
+  DN: "Dọn nhà"
+  DD: "Dưỡng da"
+  GD: "Giữ dáng"
+  TT: "Trang trí Tết"
+
+shopee:
+  affiliate_id: "SUA_AFFILIATE_ID"     # SỬA: ID tiếp thị liên kết (trang affiliate.shopee.vn > Tài khoản)
+  gia_min: 100000
+  gia_max: 300000
+  hoa_hong_min: 7                      # % tổng hoa hồng tối thiểu
+  so_sp_moi_ngach: 10
+  nhac_cap_nhat_sau_ngay: 3            # quá số ngày này chưa nhập file mới -> nhắc trong báo cáo
+  thu_muc_nhap: "nhap/san_pham"        # thả file Excel sản phẩm xuất từ Shopee vào đây
+  thu_muc_bao_cao: "nhap/bao_cao_shopee"   # thả file báo cáo click/đơn hàng Shopee vào đây
+  muc_tieu_thang: 50000000
+
+lich_dang:
+  ngay_bat_dau: "2026-12-12"           # SỬA nếu cần: ngày bắt đầu chạy thật
+  so_ngay_duyet_tay: 10                # 10 ngày đầu: phải tick "Duyệt đăng" trên Sheet
+  khung_gio: ["07:00", "11:30", "14:30", "17:30", "20:30"]
+  so_video_mac_dinh: 4
+  so_video_toi_da: 5
+  tre_ngau_nhien_phut: [0, 15]         # chờ ngẫu nhiên trước khi bắt đầu mỗi khung giờ
+  nghi_giua_trang_phut: [2, 6]         # nghỉ ngẫu nhiên giữa 2 lần đăng
+  gio_theo_doi: ["09:00", "13:00", "16:00", "19:00", "22:00"]   # đo view + gắn link đã duyệt
+  gio_chay_dem: "00:00"
+
+rednote:
+  so_ngay_moi: 14                      # chỉ lấy video đăng trong 14 ngày gần đây
+  luot_thich_min: 100
+  thoi_luong_max_giay: 90
+  so_bai_moi_tai_khoan: 12             # số bài mới nhất xem ở mỗi tài khoản đã follow
+  so_ung_vien_moi_tu_khoa: 6
+  nghi_giua_trang_giay: [4, 10]
+
+video:
+  thu_muc_nhac: "nhac_nen"             # thả nhạc miễn phí (.mp3) vào đây
+  logo: ""                             # đường dẫn logo .png (để trống nếu chưa có)
+  hook: "cuoi"                         # cuoi = lặp 3 giây kết quả cuối video lên đầu | khong
+  hook_giay: 3
+  cat_dau_giay: 0.3
+  cat_cuoi_giay: 0.3
+  cat_tren_phan_tram: 0                # cắt bớt mép trên (vd 8 = 8%) nếu nguồn có dải chữ thừa
+  cat_duoi_phan_tram: 0
+  am_luong_goc: 0.15
+  am_luong_nhac: 0.12
+  giong_doc: "windows"                 # windows = giọng có sẵn trong máy | edge = giọng Microsoft online
+  giong_edge: "vi-VN-HoaiMyNeural"
+  toc_do_doc: 1                        # -10..10 với giọng windows
+
+xu_huong:
+  view_toi_thieu: 500                  # đạt mức này -> coi là "lên xu hướng"
+  gan_link_can_duyet: true             # true = báo Zalo, chờ tick "Duyệt gắn link" mới bình luận link
+
+sang_loc:
+  so_video_tinh: 10
+  so_ngay_tinh: 7
+  so_video_toi_thieu: 5                # ít hơn 5 video thì chưa xếp loại trang
+  nguong_tot: 1000
+  nguong_loai: 100
+
+zalo:
+  ten_nhom: "SUA_TEN_NHOM_ZALO"        # SỬA: tên nhóm Zalo nhận báo cáo (gõ đúng như trong Zalo)
+
+an_toan:
+  so_loi_lien_tiep_toi_da: 3

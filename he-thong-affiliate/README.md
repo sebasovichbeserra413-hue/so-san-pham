@@ -1,0 +1,122 @@
+# Hệ thống tự động Shopee Affiliate → Rednote → Reels Facebook
+
+Chạy trên laptop Windows. Dữ liệu và việc duyệt bài nằm trên Google Sheet, báo cáo gửi vào nhóm Zalo, mỗi ngày chốt 1 ca lúc 0h.
+
+```
+00:00  chay-dem  ─┬─ CHỐT CA hôm qua: đo view → nhập báo cáo Shopee → sàng lọc trang → báo cáo Zalo
+                  └─ CHUẨN BỊ hôm nay: nhập SP → lên lịch + Sub_ID → tìm/tải video Rednote → dựng video
+07:00 … 20:30  dang-bai  : đăng Reels đúng trang, nghỉ ngẫu nhiên giữa các lần đăng
+09:00 … 22:00  theo-doi  : đo view, báo video lên xu hướng, bình luận link cho bài đã được duyệt
+```
+
+## 1. Cài đặt (làm 1 lần)
+
+1. **Python 3.11 trở lên**: tải ở python.org. Khi cài, nhớ tick ô *Add python.exe to PATH*.
+2. **ffmpeg**: mở PowerShell rồi chạy `winget install Gyan.FFmpeg`. Cài xong thì tắt PowerShell, mở lại.
+3. **Tải thư mục `he-thong-affiliate`** về máy, ví dụ `D:\affiliate\`. Mở PowerShell trong thư mục đó rồi chạy:
+   ```
+   pip install -r requirements.txt
+   playwright install chromium
+   ```
+   (Lệnh `playwright install chromium` chỉ để dự phòng. Hệ thống dùng Cốc Cốc là chính.)
+4. **Google Sheet**:
+   - Tạo 1 Google Sheet trống. Copy đoạn mã nằm giữa `/d/` và `/edit` trong link của sheet.
+   - Vào console.cloud.google.com, tạo Project, rồi bật **Google Sheets API** và **Google Drive API**.
+   - Vào *IAM & Admin → Service Accounts*, tạo service account, mở tab *Keys → Add key → JSON*. Lưu file tải về thành `du_lieu\google_key.json`.
+   - Bấm Share Google Sheet cho email của service account (dạng `...@...iam.gserviceaccount.com`), chọn quyền **Editor**.
+5. **Cấu hình**: copy `config.example.yaml` thành `config.yaml`, rồi sửa các dòng có chữ `SỬA`:
+   - ID Google Sheet;
+   - `affiliate_id` của Shopee;
+   - tên nhóm Zalo;
+   - ngày bắt đầu chạy thật.
+6. **Tạo các tab trên Sheet**: `python run.py khoi-tao`. Sau đó điền tay 2 tab:
+   - **TRANG**: điền đủ 5 trang. Mỗi trang cần *Tên trang*, *Page ID* và *Ngách* (DN, DD, GD hoặc TT). *Luồng* để `REUP`.
+     - Page ID lấy ở: Trang → Giới thiệu → *Minh bạch về Trang*, hoặc số `asset_id=` trên link Meta Business Suite.
+     - Cột `Sub_ID` hệ thống tự điền, ví dụ `REUP_DN_01`.
+   - **NGUON_THEO_DOI**: dán link trang cá nhân Rednote của các tài khoản bạn đã follow, ghi *Ngách*, tick ô *Bật*.
+7. **Đăng nhập 1 lần**: chạy `python run.py dang-nhap`. Cốc Cốc mở 4 tab, bạn đăng nhập lần lượt:
+   - Facebook (tài khoản quản lý chung các Trang);
+   - Rednote;
+   - Zalo (quét QR);
+   - Shopee Affiliate.
+
+   Đăng nhập xong thì quay lại PowerShell bấm Enter. Hệ thống dùng một hồ sơ trình duyệt riêng, không đụng vào Cốc Cốc bạn đang dùng hằng ngày.
+8. **Giọng đọc**: vào *Settings → Time & Language → Speech → Add voices* và thêm **Tiếng Việt**. Nếu Windows không cho chương trình dùng giọng này, hệ thống tự chuyển sang giọng Microsoft online (cần mạng).
+9. **Nhạc nền**: thả vài file `.mp3` miễn phí vào thư mục `nhac_nen\`. Nguồn gợi ý: YouTube Audio Library, Facebook Sound Collection.
+10. **Hẹn giờ tự chạy**: `python run.py cai-lich`. Lệnh này tạo 3 lịch trong Task Scheduler: AFF_ChayDem, AFF_DangBai và AFF_TheoDoi.
+    - Laptop phải **cắm sạc và để chế độ Sleep = Never**: *Settings → System → Power*.
+    - Máy cần đăng nhập Windows và không tắt máy.
+
+## 2. Việc hằng ngày của người vận hành
+
+| Khi nào | Việc cần làm |
+|---|---|
+| Khi có danh sách mới (≈ 3 ngày/lần) | Thả file Excel sản phẩm vào `nhap\san_pham\`. Tối đó hệ thống tự nhập. |
+| Hằng ngày / hằng tuần | Thả file báo cáo click và đơn hàng xuất từ Shopee vào `nhap\bao_cao_shopee\`. Báo cáo sẽ có số liệu theo Sub_ID. |
+| Sáng, trong **10 ngày đầu** | Tab **HANG_DOI**: xem file trong cột *File dựng* và đọc *Caption*, rồi tick **Duyệt đăng**. Bài không ưng thì đổi *Trạng thái* thành `BỎ`. |
+| Khi Zalo báo "lên xu hướng" | Tick **Duyệt gắn link** ở bài đó. Lần theo dõi tiếp theo, hệ thống bình luận link Sub_ID dưới tên Trang. |
+| 0h mỗi ngày | Đọc báo cáo ca trong nhóm Zalo. Bản lưu nằm ở tab BAO_CAO và thư mục `du_lieu\bao_cao\`. |
+
+**File sản phẩm Excel** cần tối thiểu 3 cột: *Tên sản phẩm*, *Giá*, *Link sản phẩm*.
+
+- Nên có thêm các cột: *Tỷ lệ hoa hồng*, *Hoa hồng Xtra*, *Đã bán*, *Còn hàng*.
+- Có thể thêm cột *Ngách* và *Từ khóa Rednote* để tự quyết thay cho máy.
+- Tên cột kiểu tiếng Anh của Shopee cũng đọc được.
+
+**Bộ lọc tự động:**
+
+- Giá 100k–300k, tổng hoa hồng ≥ 7%, còn hàng.
+- Mỗi ngách giữ 10 sản phẩm điểm cao nhất. Điểm tính theo tiền hoa hồng/đơn, có cộng thêm cho độ bán chạy và mức Xtra.
+- Sản phẩm được xoay vòng để mỗi trang không lặp lại cùng một món.
+
+## 3. Quy tắc an toàn đã cài sẵn
+
+- **Caption không bao giờ có link.** Trước khi đăng, hệ thống kiểm tra lại caption và link Sub_ID; sai là không đăng.
+- **Mỗi video nguồn chỉ dùng cho 1 bài trên 1 trang.** Không đăng cùng một video lên nhiều trang.
+- **Lỗi liên tiếp:** bước nào lỗi 3 lần liên tiếp thì tự khóa bước đó và báo trong Zalo. Sửa xong thì mở khóa bằng `python run.py mo-khoa <tên bước>`, ví dụ `mo-khoa dang_bai`.
+- **Sàng lọc trang:** tính trên 10 video gần nhất trong 7 ngày, chỉ xếp loại khi trang có ít nhất 5 video.
+  - Trung bình > 1.000 view/video: trang thành `ƯU TIÊN`, được thêm 1 suất đăng/ngày (tối đa 5).
+  - Trung bình < 100 view/video: trang bị gắn `CẦN LOẠI BỎ` và **ngừng tự đăng**. Nếu muốn chạy tiếp, đổi lại `HOẠT ĐỘNG` trên Sheet.
+- **Trang `TẠM DỪNG`:** hệ thống bỏ qua hoàn toàn.
+- **Chống chạy chồng:** chỉ 1 tác vụ được dùng trình duyệt tại một thời điểm.
+
+## 4. Lệnh thủ công
+
+```
+python run.py chuan-bi            # chuẩn bị video cho hôm nay (lên lịch, tìm video, dựng)
+python run.py dang-bai --khong-cho  # đăng ngay các bài đã tới giờ, không chờ ngẫu nhiên
+python run.py theo-doi            # đo view + gắn link bài đã duyệt
+python run.py chot-ca             # chốt ca + gửi báo cáo
+python run.py trang-thai          # xem bước nào đang khóa, hàng đợi hôm nay
+python run.py dung-thu video.mp4  # dựng thử 1 video để xem chất lượng
+<lệnh> --thu                      # chạy thử: không mở trình duyệt, không đăng, không gửi Zalo
+```
+
+## 5. Lần chạy đầu: cần ngồi canh và hiệu chỉnh
+
+Các phần điều khiển trình duyệt **chưa được chạy trên tài khoản thật**:
+
+- tìm/tải video Rednote;
+- đăng Reels qua Business Suite;
+- đọc view;
+- bình luận;
+- gửi Zalo.
+
+Giao diện các trang này thay đổi thường xuyên. Lần đầu nên làm theo thứ tự sau:
+
+1. Chạy `python run.py chuan-bi` và nhìn cửa sổ Cốc Cốc. Video tải về nằm ở `du_lieu\video_goc\`, video đã dựng ở `du_lieu\video_dung\`.
+2. Tick duyệt 1 bài, chạy `python run.py dang-bai --khong-cho`, rồi kiểm tra Reels trên Trang.
+3. Mở **1 link Sub_ID** trên điện thoại. Hôm sau xem báo cáo click trên Shopee có ghi nhận Sub_ID đó không. Link dùng dạng chuyển hướng `s.shopee.vn/an_redir`. Nếu Shopee không ghi nhận, cần đổi cách tạo link trước khi chạy hàng loạt.
+4. Bước nào lỗi thì có ảnh chụp màn hình trong `du_lieu\anh_loi\` và nhật ký trong `du_lieu\nhat_ky.log`. Gửi những file này để chỉnh các bộ chọn (đầu file `aff/rednote.py`, `aff/facebook.py`, `aff/zalo.py`).
+
+## 6. Chưa làm trong bản này
+
+- Luồng **AI**: bỏ qua theo yêu cầu. Trang có Luồng = AI sẽ không được lên lịch.
+- Lấy sản phẩm và hoa hồng qua **API Shopee**: đang chờ duyệt API, tạm thời nhập file Excel.
+- Logo/khung mẫu của Trang: khi có file `.png`, điền đường dẫn vào `video.logo` trong `config.yaml`.
+- Gỡ chữ/nhãn trên video gốc: hiện chỉ có tùy chọn cắt mép trên/dưới (`cat_tren_phan_tram`, `cat_duoi_phan_tram`).
+
+## 7. Lưu ý rủi ro
+
+- Video lấy từ Rednote thuộc bản quyền của người đăng gốc. Bên gốc có thể báo vi phạm, khi đó Trang có thể bị gỡ bài hoặc bị hạn chế. Khâu dựng đã có lồng tiếng Việt, phụ đề, hook và nhạc, nên ưu tiên nguồn cho phép dùng lại hoặc đã xin phép.
+- Facebook và Rednote có thể phát hiện thao tác tự động và yêu cầu xác minh tài khoản. Nên giữ tần suất vừa phải như cấu hình mặc định, không tăng số trang hoặc số bài đột ngột.
