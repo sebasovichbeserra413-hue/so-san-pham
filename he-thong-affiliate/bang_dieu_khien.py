@@ -98,7 +98,8 @@ class BangDieuKhien(tk.Tk):
         def o_nhap(hang, nhan, khoa, gia_tri, goi_y="", nut=None):
             ttk.Label(f, text=nhan).grid(row=hang, column=0, sticky="w", pady=4)
             bien = tk.StringVar(value=str(gia_tri or ""))
-            ttk.Entry(f, textvariable=bien, width=58).grid(row=hang, column=1, sticky="we", pady=4)
+            ttk.Entry(f, textvariable=bien, width=58, show="•" if khoa == "secret" else "").grid(
+                row=hang, column=1, sticky="we", pady=4)
             if nut:
                 ttk.Button(f, text=nut[0], command=nut[1]).grid(row=hang, column=2, padx=6)
             if goi_y:
@@ -119,6 +120,9 @@ class BangDieuKhien(tk.Tk):
         o_nhap(4, "Tên nhóm Zalo nhận báo cáo", "zalo", "" if nhom.startswith("SUA") else nhom, "gõ đúng như trong Zalo")
         o_nhap(5, "Ngày bắt đầu chạy thật", "ngay", ld.get("ngay_bat_dau", date.today().isoformat()), "YYYY-MM-DD")
         o_nhap(6, "Đường dẫn Cốc Cốc", "coccoc", td.get("duong_dan", COC_COC), "", ("Chọn…", self.chon_coccoc))
+        api = s.get("api") or {}
+        o_nhap(8, "Shopee API – App ID (nếu có)", "app_id", api.get("app_id", ""), "có thì tự tìm SP + tạo link")
+        o_nhap(9, "Shopee API – Secret", "secret", api.get("secret", ""), "giữ bí mật")
         ttk.Label(f, text="Giọng đọc").grid(row=7, column=0, sticky="w", pady=4)
         self.o["giong"] = tk.StringVar(value=v.get("giong_doc", "windows"))
         ttk.Combobox(f, textvariable=self.o["giong"], values=["windows", "edge"], state="readonly", width=12) \
@@ -127,10 +131,10 @@ class BangDieuKhien(tk.Tk):
                   foreground="#777").grid(row=7, column=3, sticky="w")
         f.columnconfigure(1, weight=1)
 
-        ttk.Separator(f).grid(row=8, column=0, columnspan=4, sticky="we", pady=10)
-        ttk.Label(f, text="Làm lần lượt 1 → 5", style="TieuDe.TLabel").grid(row=9, column=0, columnspan=4, sticky="w")
+        ttk.Separator(f).grid(row=10, column=0, columnspan=4, sticky="we", pady=10)
+        ttk.Label(f, text="Làm lần lượt 1 → 5", style="TieuDe.TLabel").grid(row=11, column=0, columnspan=4, sticky="w")
         hang = ttk.Frame(f)
-        hang.grid(row=10, column=0, columnspan=4, sticky="we", pady=6)
+        hang.grid(row=12, column=0, columnspan=4, sticky="we", pady=6)
         for i, (chu, lenh) in enumerate([
             ("1. Lưu cấu hình", self.luu_cfg),
             ("2. Kiểm tra máy", self.kiem_tra),
@@ -146,7 +150,7 @@ class BangDieuKhien(tk.Tk):
             "Sau bước 3: mở Google Sheet, điền tab TRANG (Tên trang, Page ID, Ngách DN/DD/GD/TT) "
             "và tab NGUON_THEO_DOI (link tài khoản Rednote đã follow, tick 'Bật').\n"
             "Bước 4 mở Cốc Cốc riêng cho máy tự chạy: đăng nhập Facebook, Rednote, Zalo (quét QR) "
-            "rồi bấm OK ở hộp thoại."), wraplength=900).grid(row=11, column=0, columnspan=4, sticky="w")
+            "rồi bấm OK ở hộp thoại."), wraplength=900).grid(row=13, column=0, columnspan=4, sticky="w")
 
     # ------------------------------------------------------------------ tab vận hành
     def _ve_tab_chay(self):
@@ -177,6 +181,7 @@ class BangDieuKhien(tk.Tk):
                 ("🔗 Xuất file tạo link", lambda: self.chay(["xuat-link"], sau=lambda: mo_thu_muc(DU_LIEU / "tao_link")),
                  "Tải file này lên Shopee AFF trên PC"),
                 ("📥 Nhập file link từ Shopee…", self.them_link, "File kết quả tải về từ Shopee"),
+                ("🤖 Tìm SP + tạo link qua API", lambda: self.chay(["tim-sp-api"]), "Cần App ID Shopee, không cần đăng nhập"),
             ]),
         ]
         luoi = ttk.Frame(f)
@@ -242,6 +247,8 @@ class BangDieuKhien(tk.Tk):
         c.setdefault("lich_dang", {})["ngay_bat_dau"] = ngay
         c.setdefault("trinh_duyet", {})["duong_dan"] = self.o["coccoc"].get().strip()
         c.setdefault("video", {})["giong_doc"] = self.o["giong"].get()
+        c["shopee"]["api"] = {**(c["shopee"].get("api") or {}), "app_id": self.o["app_id"].get().strip(),
+                              "secret": self.o["secret"].get().strip()}
         ghi_cfg(c)
         self.o["sheet"].set(sheet)
         self.ghi("✅ Đã lưu cấu hình vào config.yaml\n")

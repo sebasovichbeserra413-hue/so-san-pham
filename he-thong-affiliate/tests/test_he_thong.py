@@ -225,3 +225,41 @@ def test_link_hang_loat(moi_truong, monkeypatch):
     assert all(shopee.link_hop_le(h["Link Sub_ID"], h["Sub_ID"]) for h in hang)
     assert lh.xuat_file(kho, bc.nk) is None  # đủ link rồi, không cần xuất nữa
     assert not shopee.link_hop_le("https://evil.example/s.shopee.vn/x", "REUP_DN_01")
+
+
+class _APIGia:
+    """Giả lập Shopee Open API để kiểm thử (không gọi mạng)."""
+    def __init__(self):
+        self.link_da_tao = []
+
+    def tim_san_pham(self, tu_khoa, sap_xep="hoa_hong", trang=1, so_luong=50, chi_xtra=False):
+        return [
+            {"itemId": 9001, "productName": "Bát ăn dặm silicon có đế hút cho bé", "commissionRate": "0.12",
+             "sellerCommissionRate": "0.09", "shopeeCommissionRate": "0.03", "sales": 3200, "priceMin": "159000",
+             "productLink": "https://shopee.vn/product/1/9001?x=1"},
+            {"itemId": 9002, "productName": "Ghế ăn dặm gấp gọn", "commissionRate": "0.05", "sellerCommissionRate": "0",
+             "sales": 10, "priceMin": "250000", "productLink": "https://shopee.vn/product/1/9002"},   # HH 5% -> loại
+        ]
+
+    def link_ngan(self, link_goc, sub_ids):
+        self.link_da_tao.append((link_goc, tuple(sub_ids)))
+        return f"https://s.shopee.vn/API{len(self.link_da_tao)}"
+
+
+def test_shopee_api(moi_truong):
+    from aff import shopee_api
+    cfg, kho, bc, tmp = moi_truong
+    assert shopee_api.chu_ky("123", 1700000000, '{"query":"x"}', "abc") == __import__("hashlib").sha256(
+        b'1231700000000{"query":"x"}abc').hexdigest()
+    kho.them("TRANG", [{"Mã trang": "03", "Tên trang": "Mẹ Bỉm", "Page ID": "333", "Luồng": "AI", "Ngách": "EB"}])
+    api = _APIGia()
+    cfg["shopee"]["tu_khoa_tim"] = {"EB": ["bát ăn dặm"]}
+    assert shopee_api.tim_theo_ngach(kho, cfg, bc.nk, api=api, ep=True) >= 2
+    sp = {s["Mã SP"]: s for s in kho.doc("SAN_PHAM")}
+    assert sp["9001"]["Trạng thái"] == "ĐANG DÙNG" and sp["9001"]["Tổng HH %"] == "12.0" and sp["9001"]["HH Xtra %"] == "9.0"
+    assert sp["9001"]["Link gốc"] == "https://shopee.vn/product/1/9001" and sp["9002"]["Trạng thái"].startswith("LOẠI")
+    assert shopee_api.tao_link_con_thieu(kho, cfg, bc.nk, api=api) == 1
+    assert api.link_da_tao == [("https://shopee.vn/product/1/9001", ("AI_EB_03",))]
+    assert shopee_api.tao_link_con_thieu(kho, cfg, bc.nk, api=api) == 0      # đã có, không tạo lại
+    # GraphQL an toàn với ký tự đặc biệt trong từ khóa
+    assert shopee_api._chuoi('bát "ăn" dặm') == '"b\\u00e1t \\"\\u0103n\\" d\\u1eb7m"'

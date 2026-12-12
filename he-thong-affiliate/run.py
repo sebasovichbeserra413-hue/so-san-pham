@@ -43,12 +43,20 @@ def gui_zalo(bc, noi_dung: str):
 
 
 def nhap_link_neu_co(bc):
+    """Nguồn link: (1) file kết quả tạo hàng loạt trên PC, (2) Shopee Open API nếu đã có App ID."""
+    from aff import shopee_api
     from aff.link_hang_loat import nhap_ket_qua
 
     try:
         nhap_ket_qua(bc.kho, bc.cfg, bc.nk)
     except Exception as e:
         bc.nk.loi("tao_link", str(e))
+    if shopee_api.ShopeeAPI.tu_cau_hinh(bc.cfg) and not bc.thu:
+        try:
+            shopee_api.tim_theo_ngach(bc.kho, bc.cfg, bc.nk)
+            shopee_api.tao_link_con_thieu(bc.kho, bc.cfg, bc.nk)
+        except Exception as e:
+            bc.loi("shopee_api", str(e))
 
 
 def chot_ca(bc, ngay: date):
@@ -111,7 +119,7 @@ def main():
     ap = argparse.ArgumentParser(description="Hệ thống Shopee Affiliate → Rednote → Reels Facebook")
     ap.add_argument("lenh", choices=[
         "khoi-tao", "dang-nhap", "nhap-san-pham", "chuan-bi", "dang-bai", "theo-doi", "chot-ca", "chay-dem",
-        "dung-thu", "thu-nhanh", "xuat-link", "nhap-link", "mo-khoa", "trang-thai", "cai-lich"])
+        "dung-thu", "thu-nhanh", "xuat-link", "nhap-link", "tim-sp-api", "mo-khoa", "trang-thai", "cai-lich"])
     ap.add_argument("tham_so", nargs="?", help="mo-khoa: tên bước | dung-thu: file video")
     ap.add_argument("--thu", action="store_true", help="chạy thử: không mở trình duyệt, không đăng, không gửi Zalo")
     ap.add_argument("--ngay", help="YYYY-MM-DD (mặc định: hôm nay / ca vừa kết thúc)")
@@ -171,6 +179,13 @@ def main():
         f = xuat_file(kho, bc.nk)
         if f:
             print(f"FILE: {f}")
+    elif a.lenh == "tim-sp-api":
+        from aff import shopee_api
+
+        if not shopee_api.ShopeeAPI.tu_cau_hinh(cfg):
+            sys.exit("Chưa có App ID / Secret Shopee Open API trong cấu hình.")
+        shopee_api.tim_theo_ngach(kho, cfg, bc.nk, ep=True)
+        shopee_api.tao_link_con_thieu(kho, cfg, bc.nk)
     elif a.lenh == "nhap-link":
         from aff.link_hang_loat import nhap_ket_qua
 

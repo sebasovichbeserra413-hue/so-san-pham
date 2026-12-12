@@ -181,7 +181,15 @@ def nhap_san_pham(kho, cfg, nk) -> int:
         da_xu_ly.mkdir(exist_ok=True)
         shutil.move(str(f), da_xu_ly / f"{hom_nay}_{f.name}")
         nk.tin("nhap_san_pham", f"Đã đọc {f.name}: {len(bang)} dòng")
+    return cap_nhat_san_pham(kho, cfg, nk, moi)
 
+
+def cap_nhat_san_pham(kho, cfg, nk, moi: dict[str, dict]) -> int:
+    """Lọc, chấm điểm, ghi vào tab SAN_PHAM và chọn top mỗi ngách (dùng chung cho file Excel và API)."""
+    if not moi:
+        return 0
+    hom_nay = date.today().isoformat()
+    cu = {d["Mã SP"]: d for d in kho.doc("SAN_PHAM")}
     # chấm điểm & chọn top theo ngách
     tat_ca = {**{k: v for k, v in cu.items()}, **moi}
     hop_le: dict[str, list] = {}

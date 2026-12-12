@@ -31,6 +31,17 @@ shopee:
   thu_muc_nhap: "nhap/san_pham"        # thả file Excel sản phẩm xuất từ Shopee vào đây
   thu_muc_bao_cao: "nhap/bao_cao_shopee"   # thả file báo cáo click/đơn hàng Shopee vào đây
   muc_tieu_thang: 50000000
+  # Open API: có App ID + Secret thì tự tìm sản phẩm & tạo link Sub_ID, KHÔNG cần đăng nhập web Shopee
+  api:
+    app_id: ""
+    secret: ""
+    chi_lay_xtra: false                # true = chỉ lấy sản phẩm có Hoa hồng Xtra
+  tu_khoa_tim:                         # từ khóa tìm sản phẩm theo từng tệp/ngách (sửa tùy ý)
+    DN: ["cây lau nhà", "dụng cụ vệ sinh nhà cửa", "hộp đựng đồ", "chai xịt tẩy rửa"]
+    DD: ["serum dưỡng da", "kem chống nắng", "mặt nạ dưỡng da", "sữa rửa mặt"]
+    GD: ["dây kháng lực", "thảm tập yoga", "máy massage", "con lăn tập bụng"]
+    TT: ["đèn led trang trí tết", "câu đối tết", "hoa đào giả", "bao lì xì"]
+    EB: ["bát ăn dặm", "ghế ăn dặm", "yếm ăn dặm cho bé", "đồ chơi cho bé"]
 
 lich_dang:
   ngay_bat_dau: "2026-12-12"           # SỬA nếu cần: ngày bắt đầu chạy thật

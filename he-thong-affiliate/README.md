@@ -103,7 +103,19 @@ Các mục bên dưới mô tả cùng các bước đó nhưng làm bằng dòn
 
 ## 3b. Shopee Affiliate: chỉ dùng 1 phiên trên PC (giảm rủi ro tài khoản)
 
-Công cụ **không bao giờ đăng nhập hay tự thao tác trên Shopee**. Mọi việc với Shopee bạn làm tay trên PC đang đăng nhập sẵn, vài ngày 1 lần, mỗi lần khoảng 10 phút:
+Công cụ **không bao giờ đăng nhập hay tự thao tác trên web Shopee**. Có 2 cách lấy sản phẩm và link Sub_ID:
+
+**Cách A, tự động hoàn toàn: Shopee Affiliate Open API (khuyên dùng khi được duyệt).**
+- Điền **App ID** và **Secret** vào tab Cài đặt của bảng điều khiển.
+- Từ đó, mỗi đêm hệ thống tự làm:
+  - tìm sản phẩm theo từ khóa của từng tệp (sửa trong `shopee.tu_khoa_tim` của `config.yaml`);
+  - lọc giá và hoa hồng;
+  - tạo link rút gọn có Sub_ID cho từng Trang, kể cả các Trang AI;
+  - đưa link vào bình luận khi được duyệt.
+- Không mở trang web, không đăng nhập, không ảnh hưởng phiên trên PC hay điện thoại.
+- Nút **🤖 Tìm SP + tạo link qua API** dùng để chạy ngay, không chờ tới đêm.
+
+**Cách B, bán tự động trong lúc chờ API: dùng phiên Shopee trên PC, vài ngày 1 lần, khoảng 10 phút:**
 
 1. **Tìm sản phẩm** trên Shopee Affiliate như bạn vẫn làm. Ghi tên, giá, % hoa hồng và link gốc vào 1 file Excel, rồi bấm **🛒 Thêm file sản phẩm…** trên bảng điều khiển.
 2. Bấm **🔗 Xuất file tạo link**. Công cụ tạo file `TAO_LINK_<ngày>.csv`, liệt kê mỗi sản phẩm × mỗi Sub_ID cần dùng (đủ cho mọi Trang REUP và AI cùng ngách).
