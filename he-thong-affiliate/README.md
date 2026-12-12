@@ -9,7 +9,27 @@ Chạy trên laptop Windows. Dữ liệu và việc duyệt bài nằm trên Goo
 09:00 … 22:00  theo-doi  : đo view, báo video lên xu hướng, bình luận link cho bài đã được duyệt
 ```
 
-## 1. Cài đặt (làm 1 lần)
+## 0. Cách nhanh nhất: dùng công cụ bấm nút
+
+1. Giải nén thư mục `he-thong-affiliate` vào máy, ví dụ `D:\affiliate\`.
+2. Bấm đúp **`CAI_DAT.bat`**. Nó tự cài Python, ffmpeg, các thư viện và trình duyệt dự phòng, rồi tạo lối tắt **"Bang dieu khien Affiliate"** ngoài Desktop.
+   - Nếu máy chưa có Python: cài xong, cửa sổ báo đóng lại. Bạn bấm đúp `CAI_DAT.bat` thêm lần nữa để cài tiếp.
+   - Cài xong ffmpeg lần đầu thì nên khởi động lại máy.
+3. Mở **Bảng điều khiển** từ lối tắt ngoài Desktop, vào tab **Cài đặt lần đầu**:
+   - điền link Google Sheet, Shopee Affiliate ID, tên nhóm Zalo, ngày bắt đầu;
+   - bấm **Chọn file…** để chọn file khóa Google. Email cần chia sẻ Sheet được tự chép sẵn vào bộ nhớ tạm;
+   - bấm lần lượt các nút **1 → 5**: Lưu cấu hình, Kiểm tra máy, Tạo các tab trên Sheet, Đăng nhập tài khoản, Bật lịch tự động.
+4. Tab **Vận hành hằng ngày** có sẵn nút cho từng việc:
+   - thêm file sản phẩm, chuẩn bị video, dựng thử;
+   - đăng bài, đo view và gắn link, chốt ca;
+   - xem trạng thái, mở khóa, thêm báo cáo Shopee;
+   - mở các thư mục video, báo cáo, ảnh lỗi.
+
+   Tick ô **Chạy thử** để chạy mà không đăng thật.
+
+Các mục bên dưới mô tả cùng các bước đó nhưng làm bằng dòng lệnh, dành cho khi cần làm tay.
+
+## 1. Cài đặt bằng dòng lệnh (làm 1 lần)
 
 1. **Python 3.11 trở lên**: tải ở python.org. Khi cài, nhớ tick ô *Add python.exe to PATH*.
 2. **ffmpeg**: mở PowerShell rồi chạy `winget install Gyan.FFmpeg`. Cài xong thì tắt PowerShell, mở lại.

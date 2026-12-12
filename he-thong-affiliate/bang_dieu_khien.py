@@ -1,0 +1,404 @@
+"""BẢNG ĐIỀU KHIỂN — bấm nút thay cho gõ lệnh. Mở bằng file MO_BANG_DIEU_KHIEN.bat"""
+from __future__ import annotations
+
+import os
+import queue
+import shutil
+import subprocess
+import sys
+import threading
+import webbrowser
+from datetime import date
+from pathlib import Path
+from tkinter import filedialog, messagebox, scrolledtext, ttk
+import tkinter as tk
+
+import yaml
+
+GOC = Path(__file__).resolve().parent
+DU_LIEU = GOC / "du_lieu"
+CFG = GOC / "config.yaml"
+COC_COC = "C:/Program Files/CocCoc/Browser/Application/browser.exe"
+
+
+def python_chay() -> str:
+    """Dùng python.exe (có stdout) kể cả khi bảng điều khiển mở bằng pythonw.exe."""
+    p = Path(sys.executable)
+    ung_vien = p.with_name("python.exe")
+    return str(ung_vien) if ung_vien.exists() else str(p)
+
+
+def doc_cfg() -> dict:
+    return (yaml.safe_load(CFG.read_text(encoding="utf-8")) or {}) if CFG.exists() else {}
+
+
+def ghi_cfg(c: dict):
+    CFG.write_text("# Do bảng điều khiển tạo. Các mục khác lấy mặc định trong config.example.yaml\n"
+                   + yaml.safe_dump(c, allow_unicode=True, sort_keys=False), encoding="utf-8")
+
+
+def mo_thu_muc(p: Path):
+    p.mkdir(parents=True, exist_ok=True)
+    if sys.platform == "win32":
+        os.startfile(p)  # noqa: S606
+    else:
+        subprocess.Popen(["xdg-open", str(p)])
+
+
+class BangDieuKhien(tk.Tk):
+    def __init__(self):
+        super().__init__()
+        self.title("Hệ thống Affiliate — Bảng điều khiển")
+        self.geometry("980x720")
+        self.minsize(860, 600)
+        self.hang_doi: queue.Queue = queue.Queue()
+        self.dang_chay: subprocess.Popen | None = None
+        self.nut: list[ttk.Button] = []
+
+        kieu = ttk.Style(self)
+        if "vista" in kieu.theme_names():
+            kieu.theme_use("vista")
+        kieu.configure("TButton", padding=(10, 6))
+        kieu.configure("Lon.TButton", padding=(10, 10), font=("Segoe UI", 10, "bold"))
+        kieu.configure("TieuDe.TLabel", font=("Segoe UI", 11, "bold"))
+
+        so = ttk.Notebook(self)
+        so.pack(fill="both", expand=False, padx=10, pady=(10, 4))
+        self.tab_cai = ttk.Frame(so, padding=12)
+        self.tab_chay = ttk.Frame(so, padding=12)
+        so.add(self.tab_chay, text="  ▶ Vận hành hằng ngày  ")
+        so.add(self.tab_cai, text="  ⚙ Cài đặt lần đầu  ")
+        self._ve_tab_cai()
+        self._ve_tab_chay()
+
+        khung_log = ttk.LabelFrame(self, text="Nhật ký đang chạy", padding=6)
+        khung_log.pack(fill="both", expand=True, padx=10, pady=(4, 4))
+        self.log = scrolledtext.ScrolledText(khung_log, height=12, font=("Consolas", 9), wrap="word")
+        self.log.pack(fill="both", expand=True)
+        dong = ttk.Frame(self)
+        dong.pack(fill="x", padx=10, pady=(0, 8))
+        self.trang_thai = ttk.Label(dong, text="Sẵn sàng")
+        self.trang_thai.pack(side="left")
+        ttk.Button(dong, text="Dừng tác vụ", command=self.dung).pack(side="right")
+        ttk.Button(dong, text="Xóa nhật ký", command=lambda: self.log.delete("1.0", "end")).pack(side="right", padx=6)
+
+        self.after(150, self._doc_hang_doi)
+        if not CFG.exists():
+            so.select(self.tab_cai)
+            self.ghi("👋 Lần đầu dùng: điền tab 'Cài đặt lần đầu' rồi bấm lần lượt các nút 1 → 5.\n")
+
+    # ------------------------------------------------------------------ tab cài đặt
+    def _ve_tab_cai(self):
+        f = self.tab_cai
+        c = doc_cfg()
+        g, s, z, ld = c.get("google_sheet", {}), c.get("shopee", {}), c.get("zalo", {}), c.get("lich_dang", {})
+        td, v = c.get("trinh_duyet", {}), c.get("video", {})
+        self.o = {}
+
+        def o_nhap(hang, nhan, khoa, gia_tri, goi_y="", nut=None):
+            ttk.Label(f, text=nhan).grid(row=hang, column=0, sticky="w", pady=4)
+            bien = tk.StringVar(value=str(gia_tri or ""))
+            ttk.Entry(f, textvariable=bien, width=58).grid(row=hang, column=1, sticky="we", pady=4)
+            if nut:
+                ttk.Button(f, text=nut[0], command=nut[1]).grid(row=hang, column=2, padx=6)
+            if goi_y:
+                ttk.Label(f, text=goi_y, foreground="#777").grid(row=hang, column=3, sticky="w")
+            self.o[khoa] = bien
+
+        ttk.Label(f, text="Thông tin cấu hình", style="TieuDe.TLabel").grid(row=0, column=0, columnspan=4, sticky="w")
+        sid = str(g.get("id", ""))
+        o_nhap(1, "Link hoặc ID Google Sheet", "sheet", "" if sid.startswith("SUA") else sid, "dán cả link cũng được")
+        o_nhap(2, "File khóa Google (.json)", "khoa", "", "", ("Chọn file…", self.chon_khoa))
+        da_co_khoa = (DU_LIEU / "google_key.json").exists()
+        self.nhan_khoa = ttk.Label(f, text="✅ đã có file khóa" if da_co_khoa else "⚠ chưa có file khóa",
+                                   foreground="#0a7" if da_co_khoa else "#c60")
+        self.nhan_khoa.grid(row=2, column=3, sticky="w")
+        aid = str(s.get("affiliate_id", ""))
+        o_nhap(3, "Shopee Affiliate ID", "aff", "" if aid.startswith("SUA") else aid, "affiliate.shopee.vn > Tài khoản")
+        nhom = str(z.get("ten_nhom", ""))
+        o_nhap(4, "Tên nhóm Zalo nhận báo cáo", "zalo", "" if nhom.startswith("SUA") else nhom, "gõ đúng như trong Zalo")
+        o_nhap(5, "Ngày bắt đầu chạy thật", "ngay", ld.get("ngay_bat_dau", date.today().isoformat()), "YYYY-MM-DD")
+        o_nhap(6, "Đường dẫn Cốc Cốc", "coccoc", td.get("duong_dan", COC_COC), "", ("Chọn…", self.chon_coccoc))
+        ttk.Label(f, text="Giọng đọc").grid(row=7, column=0, sticky="w", pady=4)
+        self.o["giong"] = tk.StringVar(value=v.get("giong_doc", "windows"))
+        ttk.Combobox(f, textvariable=self.o["giong"], values=["windows", "edge"], state="readonly", width=12) \
+            .grid(row=7, column=1, sticky="w")
+        ttk.Label(f, text="edge = giọng online, hay hơn",
+                  foreground="#777").grid(row=7, column=3, sticky="w")
+        f.columnconfigure(1, weight=1)
+
+        ttk.Separator(f).grid(row=8, column=0, columnspan=4, sticky="we", pady=10)
+        ttk.Label(f, text="Làm lần lượt 1 → 5", style="TieuDe.TLabel").grid(row=9, column=0, columnspan=4, sticky="w")
+        hang = ttk.Frame(f)
+        hang.grid(row=10, column=0, columnspan=4, sticky="we", pady=6)
+        for i, (chu, lenh) in enumerate([
+            ("1. Lưu cấu hình", self.luu_cfg),
+            ("2. Kiểm tra máy", self.kiem_tra),
+            ("3. Tạo các tab trên Sheet", lambda: self.chay(["khoi-tao"], sau=self.mo_sheet)),
+            ("4. Đăng nhập tài khoản", self.dang_nhap),
+            ("5. Bật lịch tự động", self.bat_lich),
+        ]):
+            b = ttk.Button(hang, text=chu, command=lenh, style="Lon.TButton")
+            b.grid(row=0, column=i, padx=4, sticky="we")
+            hang.columnconfigure(i, weight=1)
+            self.nut.append(b)
+        ttk.Label(f, foreground="#555", justify="left", text=(
+            "Sau bước 3: mở Google Sheet, điền tab TRANG (Tên trang, Page ID, Ngách DN/DD/GD/TT) "
+            "và tab NGUON_THEO_DOI (link tài khoản Rednote đã follow, tick 'Bật').\n"
+            "Bước 4 mở Cốc Cốc riêng cho máy tự chạy: đăng nhập Facebook, Rednote, Zalo (quét QR), Shopee "
+            "rồi bấm OK ở hộp thoại."), wraplength=900).grid(row=11, column=0, columnspan=4, sticky="w")
+
+    # ------------------------------------------------------------------ tab vận hành
+    def _ve_tab_chay(self):
+        f = self.tab_chay
+        self.thu = tk.BooleanVar(value=False)
+        tren = ttk.Frame(f)
+        tren.pack(fill="x")
+        ttk.Checkbutton(tren, text="Chạy thử (không mở trình duyệt, không đăng, không gửi Zalo)",
+                        variable=self.thu).pack(side="left")
+        ttk.Button(tren, text="📄 Mở Google Sheet", command=self.mo_sheet).pack(side="right")
+
+        nhom = [
+            ("Chuẩn bị", [
+                ("🛒 Thêm file sản phẩm…", self.them_sp, "Chọn file Excel xuất từ Shopee, nhập ngay"),
+                ("🎬 Chuẩn bị video hôm nay", lambda: self.chay(["chuan-bi"]), "Lên lịch → tìm video Rednote → dựng"),
+                ("🧪 Dựng thử 1 video…", self.dung_thu, "Chọn 1 file .mp4 để xem chất lượng dựng"),
+            ]),
+            ("Đăng & theo dõi", [
+                ("📤 Đăng bài tới giờ ngay", lambda: self.chay(["dang-bai", "--khong-cho"]), "Đăng các bài đã duyệt/tới giờ"),
+                ("👀 Đo view + gắn link", lambda: self.chay(["theo-doi"]), "Gắn link cho bài đã tick 'Duyệt gắn link'"),
+                ("📊 Chốt ca + gửi Zalo", lambda: self.chay(["chot-ca"]), "Báo cáo ca + sàng lọc trang"),
+            ]),
+            ("Khi có sự cố", [
+                ("ℹ️ Xem trạng thái", lambda: self.chay(["trang-thai"]), "Bước nào đang khóa, hàng đợi hôm nay"),
+                ("🔓 Mở khóa các bước", lambda: self.chay(["mo-khoa", "tat-ca"]), "Sau khi đã sửa lỗi"),
+                ("📈 Thêm báo cáo Shopee…", self.them_bao_cao, "File click/đơn hàng theo Sub_ID"),
+            ]),
+        ]
+        luoi = ttk.Frame(f)
+        luoi.pack(fill="x", pady=8)
+        for cot, (ten, ds) in enumerate(nhom):
+            k = ttk.LabelFrame(luoi, text=ten, padding=8)
+            k.grid(row=0, column=cot, sticky="nsew", padx=4)
+            luoi.columnconfigure(cot, weight=1)
+            for chu, lenh, goi_y in ds:
+                b = ttk.Button(k, text=chu, command=lenh)
+                b.pack(fill="x", pady=(4, 0))
+                self.nut.append(b)
+                ttk.Label(k, text=goi_y, foreground="#777").pack(anchor="w")
+
+        duoi = ttk.LabelFrame(f, text="Mở thư mục", padding=8)
+        duoi.pack(fill="x", pady=(4, 0))
+        for chu, p in [("Video đã dựng", DU_LIEU / "video_dung"), ("Video gốc", DU_LIEU / "video_goc"),
+                       ("Báo cáo", DU_LIEU / "bao_cao"), ("Ảnh lỗi", DU_LIEU / "anh_loi"),
+                       ("Nhạc nền", GOC / "nhac_nen"), ("Toàn bộ dữ liệu", DU_LIEU)]:
+            ttk.Button(duoi, text=chu, command=lambda p=p: mo_thu_muc(p)).pack(side="left", padx=3)
+
+    # ------------------------------------------------------------------ hành động
+    def chon_khoa(self):
+        f = filedialog.askopenfilename(title="Chọn file khóa JSON của Google", filetypes=[("JSON", "*.json")])
+        if f:
+            DU_LIEU.mkdir(exist_ok=True)
+            shutil.copy(f, DU_LIEU / "google_key.json")
+            self.o["khoa"].set(f)
+            self.nhan_khoa.configure(text="✅ đã có file khóa", foreground="#0a7")
+            try:
+                import json
+                email = json.loads(Path(f).read_text(encoding="utf-8")).get("client_email", "")
+                if email:
+                    self.clipboard_clear()
+                    self.clipboard_append(email)
+                    messagebox.showinfo("Chia sẻ Google Sheet",
+                                        f"Đã chép email này vào bộ nhớ tạm:\n\n{email}\n\n"
+                                        "Mở Google Sheet → Chia sẻ → dán email → chọn quyền Người chỉnh sửa.")
+            except Exception:
+                pass
+
+    def chon_coccoc(self):
+        f = filedialog.askopenfilename(title="Chọn browser.exe của Cốc Cốc", filetypes=[("exe", "*.exe")])
+        if f:
+            self.o["coccoc"].set(f)
+
+    def luu_cfg(self) -> bool:
+        sheet = self.o["sheet"].get().strip()
+        if "/d/" in sheet:
+            sheet = sheet.split("/d/")[1].split("/")[0]
+        ngay = self.o["ngay"].get().strip()
+        try:
+            date.fromisoformat(ngay)
+        except ValueError:
+            messagebox.showerror("Sai ngày", "Ngày bắt đầu phải dạng YYYY-MM-DD, ví dụ 2026-12-15")
+            return False
+        thieu = [t for t, k in [("Google Sheet", sheet), ("Shopee Affiliate ID", self.o["aff"].get().strip()),
+                                ("Tên nhóm Zalo", self.o["zalo"].get().strip())] if not k]
+        c = doc_cfg()
+        c.setdefault("google_sheet", {})["id"] = sheet
+        c.setdefault("shopee", {})["affiliate_id"] = self.o["aff"].get().strip()
+        c.setdefault("zalo", {})["ten_nhom"] = self.o["zalo"].get().strip()
+        c.setdefault("lich_dang", {})["ngay_bat_dau"] = ngay
+        c.setdefault("trinh_duyet", {})["duong_dan"] = self.o["coccoc"].get().strip()
+        c.setdefault("video", {})["giong_doc"] = self.o["giong"].get()
+        ghi_cfg(c)
+        self.o["sheet"].set(sheet)
+        self.ghi("✅ Đã lưu cấu hình vào config.yaml\n")
+        if thieu:
+            messagebox.showwarning("Còn thiếu", "Đã lưu, nhưng còn thiếu: " + ", ".join(thieu))
+        return True
+
+    def kiem_tra(self):
+        def viec():
+            kq = []
+
+            def dong(ok, chu):
+                kq.append(("✅ " if ok else "❌ ") + chu)
+
+            dong(sys.version_info >= (3, 10), f"Python {sys.version.split()[0]}")
+            dong(bool(shutil.which("ffmpeg")), "ffmpeg (dựng video)" + ("" if shutil.which("ffmpeg") else
+                 " — chạy lại CAI_DAT.bat hoặc khởi động lại máy"))
+            for mod, ten in [("gspread", "thư viện Google Sheet"), ("playwright", "thư viện điều khiển trình duyệt"),
+                             ("openpyxl", "thư viện đọc Excel")]:
+                try:
+                    __import__(mod)
+                    dong(True, ten)
+                except ImportError:
+                    dong(False, f"{ten} — chạy lại CAI_DAT.bat")
+            c = doc_cfg()
+            dong(CFG.exists(), "file cấu hình (bấm '1. Lưu cấu hình')")
+            dong((DU_LIEU / "google_key.json").exists(), "file khóa Google")
+            cc = (c.get("trinh_duyet") or {}).get("duong_dan", "")
+            dong(not cc or Path(cc).exists(), f"Cốc Cốc: {cc or 'dùng Chromium dự phòng'}")
+            if sys.platform == "win32":
+                ps = ("Add-Type -AssemblyName System.Speech; (New-Object System.Speech.Synthesis.SpeechSynthesizer)"
+                      ".GetInstalledVoices() | % { $_.VoiceInfo.Culture.Name }")
+                r = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True,
+                                   creationflags=0x08000000)
+                dong("vi-VN" in r.stdout, "giọng đọc tiếng Việt trong Windows"
+                     + ("" if "vi-VN" in r.stdout else " — chưa có, sẽ dùng giọng edge online"))
+            if (DU_LIEU / "google_key.json").exists() and (c.get("google_sheet") or {}).get("id"):
+                try:
+                    sys.path.insert(0, str(GOC))
+                    from aff.kho import KhoGoogle
+                    KhoGoogle(c["google_sheet"]["id"], DU_LIEU / "google_key.json")
+                    dong(True, "kết nối được Google Sheet")
+                except Exception as e:
+                    dong(False, f"kết nối Google Sheet lỗi: {str(e)[:150]} — đã chia sẻ Sheet cho email trong file khóa chưa?")
+            self.hang_doi.put("\n".join(["── KIỂM TRA MÁY ──", *kq, ""]) + "\n")
+
+        threading.Thread(target=viec, daemon=True).start()
+
+    def mo_sheet(self):
+        sid = str((doc_cfg().get("google_sheet") or {}).get("id", ""))
+        if sid and not sid.startswith("SUA"):
+            webbrowser.open(f"https://docs.google.com/spreadsheets/d/{sid}/edit")
+        else:
+            messagebox.showinfo("Chưa có Sheet", "Điền link Google Sheet ở tab Cài đặt rồi bấm Lưu cấu hình.")
+
+    def dang_nhap(self):
+        if not self.luu_cfg():
+            return
+        p = self.chay(["dang-nhap"], stdin=True)
+        if p:
+            messagebox.showinfo("Đăng nhập", "Cốc Cốc vừa mở 4 tab. Hãy đăng nhập:\n\n"
+                                "• Facebook (tài khoản quản lý các Trang)\n• Rednote\n• Zalo (quét mã QR)\n• Shopee Affiliate\n\n"
+                                "Đăng nhập XONG hết thì mới bấm OK.")
+            try:
+                p.stdin.write(b"\n")
+                p.stdin.flush()
+                p.stdin.close()
+            except Exception:
+                pass
+
+    def bat_lich(self):
+        if sys.platform != "win32":
+            messagebox.showinfo("Chỉ trên Windows", "Bật lịch chỉ làm được trên Windows.")
+            return
+        if messagebox.askyesno("Bật lịch tự động", "Máy sẽ tự chạy:\n• 0h: chốt ca + chuẩn bị video\n"
+                               "• 07:00, 11:30, 14:30, 17:30, 20:30: đăng bài\n• 9h, 13h, 16h, 19h, 22h: đo view, gắn link\n\n"
+                               "Laptop cần cắm sạc, để Sleep = Never. Bật ngay?"):
+            self.chay(["cai-lich"])
+
+    def them_sp(self):
+        self._them_file("nhap/san_pham", "Chọn file sản phẩm Shopee", ["nhap-san-pham"])
+
+    def them_bao_cao(self):
+        self._them_file("nhap/bao_cao_shopee", "Chọn file báo cáo Shopee (click/đơn hàng)", None)
+
+    def _them_file(self, dich, tieu_de, lenh):
+        fs = filedialog.askopenfilenames(title=tieu_de, filetypes=[("Excel/CSV", "*.xlsx *.csv")])
+        if not fs:
+            return
+        d = GOC / dich
+        d.mkdir(parents=True, exist_ok=True)
+        for f in fs:
+            shutil.copy(f, d / Path(f).name)
+        self.ghi(f"📥 Đã thêm {len(fs)} file vào {dich}\n")
+        if lenh:
+            self.chay(lenh)
+        else:
+            self.ghi("   File báo cáo sẽ được nhập khi chốt ca (hoặc bấm 'Chốt ca' ngay).\n")
+
+    def dung_thu(self):
+        f = filedialog.askopenfilename(title="Chọn video để dựng thử", filetypes=[("Video", "*.mp4 *.mov")])
+        if f:
+            self.chay(["dung-thu", f], sau=lambda: mo_thu_muc(DU_LIEU / "video_dung"))
+
+    # ------------------------------------------------------------------ chạy lệnh nền
+    def chay(self, tham_so: list[str], stdin: bool = False, sau=None):
+        if self.dang_chay and self.dang_chay.poll() is None:
+            messagebox.showwarning("Đang bận", "Đang có tác vụ chạy, đợi xong hoặc bấm 'Dừng tác vụ'.")
+            return None
+        if not CFG.exists() and tham_so[0] not in ("dung-thu",):
+            messagebox.showwarning("Chưa cấu hình", "Vào tab 'Cài đặt lần đầu' và bấm '1. Lưu cấu hình' trước.")
+            return None
+        lenh = [python_chay(), "-u", str(GOC / "run.py"), *tham_so]
+        if self.thu.get() and tham_so[0] in ("chuan-bi", "dang-bai", "theo-doi", "chot-ca"):
+            lenh.append("--thu")
+        env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUNBUFFERED="1")
+        self.ghi(f"\n▶ {' '.join(tham_so)}{'  (chạy thử)' if '--thu' in lenh else ''}\n")
+        self.trang_thai.configure(text=f"Đang chạy: {tham_so[0]} …")
+        for b in self.nut:
+            b.state(["disabled"])
+        p = subprocess.Popen(lenh, cwd=GOC, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                             stdin=subprocess.PIPE if stdin else subprocess.DEVNULL,
+                             creationflags=0x08000000 if sys.platform == "win32" else 0)
+        self.dang_chay = p
+
+        def doc():
+            for dong in iter(p.stdout.readline, b""):
+                self.hang_doi.put(dong.decode("utf-8", errors="replace"))
+            p.wait()
+            self.hang_doi.put(("XONG", p.returncode, sau))
+
+        threading.Thread(target=doc, daemon=True).start()
+        return p
+
+    def dung(self):
+        if self.dang_chay and self.dang_chay.poll() is None:
+            self.dang_chay.terminate()
+            self.ghi("⏹ Đã dừng tác vụ.\n")
+
+    def ghi(self, s: str):
+        self.log.insert("end", s)
+        self.log.see("end")
+
+    def _doc_hang_doi(self):
+        try:
+            while True:
+                m = self.hang_doi.get_nowait()
+                if isinstance(m, tuple) and m[0] == "XONG":
+                    _, ma, sau = m
+                    self.ghi("✅ Xong.\n" if ma == 0 else f"❌ Kết thúc với lỗi (mã {ma}). Xem các dòng ở trên.\n")
+                    self.trang_thai.configure(text="Sẵn sàng")
+                    for b in self.nut:
+                        b.state(["!disabled"])
+                    if sau and ma == 0:
+                        sau()
+                else:
+                    self.ghi(m)
+        except queue.Empty:
+            pass
+        self.after(150, self._doc_hang_doi)
+
+
+if __name__ == "__main__":
+    BangDieuKhien().mainloop()
