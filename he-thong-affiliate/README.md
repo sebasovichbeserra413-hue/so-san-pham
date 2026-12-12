@@ -54,11 +54,12 @@ Các mục bên dưới mô tả cùng các bước đó nhưng làm bằng dòn
      - Page ID lấy ở: Trang → Giới thiệu → *Minh bạch về Trang*, hoặc số `asset_id=` trên link Meta Business Suite.
      - Cột `Sub_ID` hệ thống tự điền, ví dụ `REUP_DN_01`.
    - **NGUON_THEO_DOI**: dán link trang cá nhân Rednote của các tài khoản bạn đã follow, ghi *Ngách*, tick ô *Bật*.
-7. **Đăng nhập 1 lần**: chạy `python run.py dang-nhap`. Cốc Cốc mở 4 tab, bạn đăng nhập lần lượt:
+7. **Đăng nhập 1 lần**: chạy `python run.py dang-nhap`. Cốc Cốc mở 3 tab, bạn đăng nhập lần lượt:
    - Facebook (tài khoản quản lý chung các Trang);
    - Rednote;
-   - Zalo (quét QR);
-   - Shopee Affiliate.
+   - Zalo (quét QR).
+
+   Không cần đăng nhập Shopee: link Sub_ID được tạo từ Affiliate ID trong cấu hình.
 
    Đăng nhập xong thì quay lại PowerShell bấm Enter. Hệ thống dùng một hồ sơ trình duyệt riêng, không đụng vào Cốc Cốc bạn đang dùng hằng ngày.
 8. **Giọng đọc**: vào *Settings → Time & Language → Speech → Add voices* và thêm **Tiếng Việt**. Nếu Windows không cho chương trình dùng giọng này, hệ thống tự chuyển sang giọng Microsoft online (cần mạng).

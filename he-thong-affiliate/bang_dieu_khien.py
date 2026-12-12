@@ -145,7 +145,7 @@ class BangDieuKhien(tk.Tk):
         ttk.Label(f, foreground="#555", justify="left", text=(
             "Sau bước 3: mở Google Sheet, điền tab TRANG (Tên trang, Page ID, Ngách DN/DD/GD/TT) "
             "và tab NGUON_THEO_DOI (link tài khoản Rednote đã follow, tick 'Bật').\n"
-            "Bước 4 mở Cốc Cốc riêng cho máy tự chạy: đăng nhập Facebook, Rednote, Zalo (quét QR), Shopee "
+            "Bước 4 mở Cốc Cốc riêng cho máy tự chạy: đăng nhập Facebook, Rednote, Zalo (quét QR) "
             "rồi bấm OK ở hộp thoại."), wraplength=900).grid(row=11, column=0, columnspan=4, sticky="w")
 
     # ------------------------------------------------------------------ tab vận hành
@@ -299,8 +299,9 @@ class BangDieuKhien(tk.Tk):
             return
         p = self.chay(["dang-nhap"], stdin=True)
         if p:
-            messagebox.showinfo("Đăng nhập", "Cốc Cốc vừa mở 4 tab. Hãy đăng nhập:\n\n"
-                                "• Facebook (tài khoản quản lý các Trang)\n• Rednote\n• Zalo (quét mã QR)\n• Shopee Affiliate\n\n"
+            messagebox.showinfo("Đăng nhập", "Cốc Cốc vừa mở 3 tab. Hãy đăng nhập:\n\n"
+                                "• Facebook (tài khoản quản lý các Trang)\n• Rednote\n• Zalo (quét mã QR)\n\n"
+                                "KHÔNG cần đăng nhập Shopee ở đây.\n\n"
                                 "Đăng nhập XONG hết thì mới bấm OK.")
             try:
                 p.stdin.write(b"\n")

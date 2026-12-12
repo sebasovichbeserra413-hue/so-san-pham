@@ -66,10 +66,11 @@ def lenh_dang_nhap(cfg):
     from aff.trinh_duyet import mo
 
     with mo(cfg) as ctx:
+        # Không mở Shopee: link Sub_ID tạo offline từ affiliate_id, không cần đăng nhập Shopee ở đây
         for url in ("https://business.facebook.com/", cfg["rednote"].get("ten_mien", "https://www.xiaohongshu.com"),
-                    "https://chat.zalo.me/", "https://affiliate.shopee.vn/"):
+                    "https://chat.zalo.me/"):
             ctx.new_page().goto(url)
-        input("Đăng nhập Facebook (tài khoản quản lý Trang), Rednote, Zalo (quét QR), Shopee trên các tab vừa mở.\n"
+        input("Đăng nhập Facebook (tài khoản quản lý Trang), Rednote, Zalo (quét QR) trên các tab vừa mở.\n"
               "Xong thì quay lại đây bấm Enter để lưu phiên đăng nhập... ")
 
 
