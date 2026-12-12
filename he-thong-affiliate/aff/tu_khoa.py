@@ -45,6 +45,17 @@ TU_DIEN = [
     ("trang tri tet", "新年装饰", "TT"), ("khay mut", "果盘", "TT"), ("hop mut", "糖果盒", "TT"),
     ("binh hoa", "花瓶", "TT"), ("sticker dan", "窗花", "TT"), ("decal", "墙贴", "TT"), ("chu phuc", "福字", "TT"),
     ("den ngu", "氛围灯", "TT"), ("ru bang", "窗帘", "TT"), ("tham trai san", "地毯", "TT"),
+    # ---- EB: mẹ & bé (ăn dặm, đồ dùng, em bé dễ thương)
+    ("an dam", "辅食", "EB"), ("bat an dam", "辅食碗", "EB"), ("chen an dam", "辅食碗", "EB"),
+    ("may xay an dam", "辅食机", "EB"), ("noi nau chao", "辅食锅", "EB"), ("noi an dam", "辅食锅", "EB"),
+    ("thia an dam", "宝宝勺子", "EB"), ("dia an", "宝宝餐盘", "EB"), ("khay an", "宝宝餐盘", "EB"),
+    ("ghe an", "宝宝餐椅", "EB"), ("yem", "围兜", "EB"), ("binh sua", "奶瓶", "EB"),
+    ("coc tap uong", "学饮杯", "EB"), ("may hut sua", "吸奶器", "EB"), ("may tiet trung", "奶瓶消毒器", "EB"),
+    ("may ham sua", "温奶器", "EB"), ("khan sua", "口水巾", "EB"), ("ta dan", "纸尿裤", "EB"),
+    ("bim quan", "拉拉裤", "EB"), ("do choi", "益智玩具", "EB"), ("tham choi", "爬行垫", "EB"),
+    ("xe day", "婴儿推车", "EB"), ("dia ru", "安抚奶嘴", "EB"), ("ti gia", "安抚奶嘴", "EB"),
+    ("quan ao so sinh", "婴儿衣服", "EB"), ("bodysuit", "婴儿连体衣", "EB"), ("noi cho be", "宝宝", "EB"),
+    ("em be", "萌娃", "EB"), ("so sinh", "新生儿", "EB"), ("cho be", "宝宝", "EB"),
 ]
 
 # từ khóa đuôi theo ngách: ưu tiên video test / review / trước-sau / biến hình
@@ -53,17 +64,20 @@ DUOI = {
     "DD": ["测评", "前后对比", "好物推荐"],
     "GD": ["居家", "效果", "测评"],
     "TT": ["布置", "改造", "氛围感"],
+    "EB": ["宝宝", "测评", "萌娃"],
 }
 CHUNG = {
     "DN": ["清洁神器", "大扫除好物"],
     "DD": ["护肤好物", "春节护肤"],
     "GD": ["居家瘦身", "瘦腰"],
     "TT": ["新年布置", "春节装饰"],
+    "EB": ["宝宝辅食", "萌娃日常"],
 }
 
 
 # cụm chung chung: chỉ dùng khi không có cụm nào cụ thể hơn
-CHUNG_CHUNG = {"trang tri tet", "decor tet", "lam trang", "cap am", "eo thon", "dung cu tap", "hoa gia"}
+CHUNG_CHUNG = {"trang tri tet", "decor tet", "lam trang", "cap am", "eo thon", "dung cu tap", "hoa gia",
+               "em be", "so sinh", "cho be", "noi cho be"}
 
 
 def nhan_ngach(ten: str) -> str | None:

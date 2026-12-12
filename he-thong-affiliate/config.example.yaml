@@ -19,6 +19,7 @@ ngach:
   DD: "Dưỡng da"
   GD: "Giữ dáng"
   TT: "Trang trí Tết"
+  EB: "Mẹ & bé (em bé dễ thương, ăn dặm)"
 
 shopee:
   affiliate_id: "SUA_AFFILIATE_ID"     # SỬA: ID tiếp thị liên kết (trang affiliate.shopee.vn > Tài khoản)
@@ -43,6 +44,7 @@ lich_dang:
   gio_chay_dem: "00:00"
 
 rednote:
+  ten_mien: "https://www.xiaohongshu.com"   # có thể đổi thành https://www.rednote.com
   so_ngay_moi: 14                      # chỉ lấy video đăng trong 14 ngày gần đây
   luot_thich_min: 100
   thoi_luong_max_giay: 90

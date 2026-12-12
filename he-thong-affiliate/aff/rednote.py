@@ -20,8 +20,8 @@ from .tienich import DU_LIEU, chuoi_gio, la_dung, nghi, so_luot
 from .trinh_duyet import chup_loi, trang_moi
 from .tu_khoa import khop_tu_khoa
 
-TRANG_CHU = "https://www.xiaohongshu.com"
-LINK_TIM = TRANG_CHU + "/search_result?keyword={kw}&source=web_search_result_notes"
+TRANG_CHU = "https://www.xiaohongshu.com"  # đổi bằng rednote.ten_mien trong cấu hình
+DUONG_TIM = "/search_result?keyword={kw}&source=web_search_result_notes"
 
 # Lấy danh sách bài đang hiện trên trang (hồ sơ hoặc kết quả tìm kiếm)
 JS_DS_BAI = """() => [...document.querySelectorAll('section.note-item, div.note-item')].map(s => {
@@ -90,8 +90,8 @@ def chi_tiet(page, link: str) -> dict | None:
     return d
 
 
-def tai(ctx, url: str, ra: Path) -> Path:
-    r = ctx.request.get(url, headers={"Referer": TRANG_CHU + "/"}, timeout=120_000)
+def tai(ctx, url: str, ra: Path, trang_chu: str = TRANG_CHU) -> Path:
+    r = ctx.request.get(url, headers={"Referer": trang_chu + "/"}, timeout=120_000)
     if not r.ok:
         raise RuntimeError(f"tải video lỗi HTTP {r.status}")
     ra.write_bytes(r.body())
@@ -118,6 +118,7 @@ def tim_video(ctx, kho, cfg, nk, nhu_cau: list[dict]) -> int:
     thu_muc = DU_LIEU / "video_goc"
     thu_muc.mkdir(parents=True, exist_ok=True)
     da_co = {d["Mã video"] for d in kho.doc("VIDEO_NGUON")}
+    trang_chu = str(cfg["rednote"].get("ten_mien") or TRANG_CHU).rstrip("/")
     page = trang_moi(ctx)
     them: list[dict] = []
     con_can = {n["Mã SP"]: n for n in nhu_cau if n["can"] > 0}
@@ -144,7 +145,7 @@ def tim_video(ctx, kho, cfg, nk, nhu_cau: list[dict]) -> int:
             return
         f = thu_muc / f"{m}.mp4"
         try:
-            tai(ctx, d["url"], f)
+            tai(ctx, d["url"], f, trang_chu)
             tt = tham_do(f)
         except Exception as e:
             nk.canh("tim_video", f"tải {link} lỗi: {e}")
@@ -184,7 +185,7 @@ def tim_video(ctx, kho, cfg, nk, nhu_cau: list[dict]) -> int:
                 break
             try:
                 nghi(cfg["rednote"]["nghi_giua_trang_giay"])
-                for b in ds_bai(page, LINK_TIM.format(kw=quote(kw)), cfg["rednote"]["so_ung_vien_moi_tu_khoa"]):
+                for b in ds_bai(page, trang_chu + DUONG_TIM.format(kw=quote(kw)), cfg["rednote"]["so_ung_vien_moi_tu_khoa"]):
                     xu_ly(b["href"], sp_dich=sp)
             except Exception as e:
                 nk.canh("tim_video", f"tìm '{kw}' lỗi: {e} {chup_loi(page, 'rednote_tim')}")

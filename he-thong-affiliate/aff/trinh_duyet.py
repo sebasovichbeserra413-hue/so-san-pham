@@ -8,6 +8,12 @@ from pathlib import Path
 from .tienich import DU_LIEU, bay_gio, duong_dan
 
 
+CHROME = [
+    "C:/Program Files/Google/Chrome/Application/chrome.exe",
+    "C:/Program Files (x86)/Google/Chrome/Application/chrome.exe",
+]
+
+
 @contextmanager
 def mo(cfg: dict):
     from playwright.sync_api import sync_playwright
@@ -17,9 +23,10 @@ def mo(cfg: dict):
     ho_so.mkdir(parents=True, exist_ok=True)
     tham_so = dict(user_data_dir=str(ho_so), headless=bool(td.get("an_cua_so")), viewport=None,
                    locale="vi-VN", accept_downloads=True, args=["--start-maximized"])
-    exe = td.get("duong_dan")
-    if exe and Path(exe).exists():
-        tham_so["executable_path"] = exe
+    for exe in (td.get("duong_dan"), *CHROME):  # Cốc Cốc -> Chrome -> Chromium dự phòng
+        if exe and Path(exe).exists():
+            tham_so["executable_path"] = exe
+            break
     with sync_playwright() as p:
         ctx = p.chromium.launch_persistent_context(**tham_so)
         ctx.set_default_timeout(30_000)

@@ -66,8 +66,8 @@ def lenh_dang_nhap(cfg):
     from aff.trinh_duyet import mo
 
     with mo(cfg) as ctx:
-        for url in ("https://business.facebook.com/", "https://www.xiaohongshu.com/", "https://chat.zalo.me/",
-                    "https://affiliate.shopee.vn/"):
+        for url in ("https://business.facebook.com/", cfg["rednote"].get("ten_mien", "https://www.xiaohongshu.com"),
+                    "https://chat.zalo.me/", "https://affiliate.shopee.vn/"):
             ctx.new_page().goto(url)
         input("Đăng nhập Facebook (tài khoản quản lý Trang), Rednote, Zalo (quét QR), Shopee trên các tab vừa mở.\n"
               "Xong thì quay lại đây bấm Enter để lưu phiên đăng nhập... ")
@@ -101,11 +101,16 @@ def main():
     ap = argparse.ArgumentParser(description="Hệ thống Shopee Affiliate → Rednote → Reels Facebook")
     ap.add_argument("lenh", choices=[
         "khoi-tao", "dang-nhap", "nhap-san-pham", "chuan-bi", "dang-bai", "theo-doi", "chot-ca", "chay-dem",
-        "dung-thu", "mo-khoa", "trang-thai", "cai-lich"])
+        "dung-thu", "thu-nhanh", "mo-khoa", "trang-thai", "cai-lich"])
     ap.add_argument("tham_so", nargs="?", help="mo-khoa: tên bước | dung-thu: file video")
     ap.add_argument("--thu", action="store_true", help="chạy thử: không mở trình duyệt, không đăng, không gửi Zalo")
     ap.add_argument("--ngay", help="YYYY-MM-DD (mặc định: hôm nay / ca vừa kết thúc)")
     ap.add_argument("--khong-cho", action="store_true", help="dang-bai: bỏ qua thời gian chờ ngẫu nhiên")
+    ap.add_argument("--ngach", default="EB", help="thu-nhanh: mã ngách")
+    ap.add_argument("--san-pham", default="bát ăn dặm cho bé", help="thu-nhanh: tên sản phẩm")
+    ap.add_argument("--tu-khoa", default="", help="thu-nhanh: từ khóa Rednote, cách nhau dấu phẩy")
+    ap.add_argument("--so", type=int, default=2, help="thu-nhanh: số video")
+    ap.add_argument("--page-id", default="", help="thu-nhanh: Page ID để đăng thử 1 Reel (bỏ trống = không đăng)")
     a = ap.parse_args()
     cfg = tai_cau_hinh()
 
@@ -113,6 +118,11 @@ def main():
         return lenh_dang_nhap(cfg)
     if a.lenh == "cai-lich":
         return lenh_cai_lich(cfg)
+    if a.lenh == "thu-nhanh":
+        from aff import thu_nhanh
+
+        thu_nhanh.chay(cfg, a.ngach.upper(), a.san_pham, a.tu_khoa, a.so, a.page_id.strip())
+        return
     if a.lenh == "dung-thu":
         from aff import dung_video
         from aff.noi_dung import tao_noi_dung

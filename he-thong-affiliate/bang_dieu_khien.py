@@ -163,6 +163,7 @@ class BangDieuKhien(tk.Tk):
                 ("🛒 Thêm file sản phẩm…", self.them_sp, "Chọn file Excel xuất từ Shopee, nhập ngay"),
                 ("🎬 Chuẩn bị video hôm nay", lambda: self.chay(["chuan-bi"]), "Lên lịch → tìm video Rednote → dựng"),
                 ("🧪 Dựng thử 1 video…", self.dung_thu, "Chọn 1 file .mp4 để xem chất lượng dựng"),
+                ("⚡ Thử nhanh Rednote…", self.thu_nhanh, "Tải video thật → dựng → (tùy chọn) đăng thử"),
             ]),
             ("Đăng & theo dõi", [
                 ("📤 Đăng bài tới giờ ngay", lambda: self.chay(["dang-bai", "--khong-cho"]), "Đăng các bài đã duyệt/tới giờ"),
@@ -337,6 +338,55 @@ class BangDieuKhien(tk.Tk):
         else:
             self.ghi("   File báo cáo sẽ được nhập khi chốt ca (hoặc bấm 'Chốt ca' ngay).\n")
 
+    def thu_nhanh(self):
+        hop = tk.Toplevel(self)
+        hop.title("Thử nhanh: Rednote → dựng video")
+        hop.transient(self)
+        hop.grab_set()
+        khung = ttk.Frame(hop, padding=14)
+        khung.pack(fill="both", expand=True)
+        ngach = {"EB – Mẹ & bé": "EB", "DN – Dọn nhà": "DN", "DD – Dưỡng da": "DD", "GD – Giữ dáng": "GD",
+                 "TT – Trang trí Tết": "TT"}
+        bien = {"ngach": tk.StringVar(value="EB – Mẹ & bé"), "sp": tk.StringVar(value="bát ăn dặm cho bé"),
+                "tk": tk.StringVar(value="宝宝辅食, 辅食碗, 萌娃"), "so": tk.StringVar(value="2"),
+                "page": tk.StringVar(value="")}
+        dong = [("Ngách", "ngach", None), ("Tên sản phẩm (đọc trong lời bình)", "sp", None),
+                ("Từ khóa Rednote (tiếng Trung, dấu phẩy)", "tk", "để trống = máy tự sinh từ tên sản phẩm"),
+                ("Số video", "so", None), ("Page ID để đăng thử 1 Reel", "page", "để trống = chỉ dựng, KHÔNG đăng")]
+        for i, (nhan, k, goi_y) in enumerate(dong):
+            ttk.Label(khung, text=nhan).grid(row=i * 2, column=0, sticky="w", pady=(6, 0))
+            if k == "ngach":
+                ttk.Combobox(khung, textvariable=bien[k], values=list(ngach), state="readonly", width=40) \
+                    .grid(row=i * 2, column=1, sticky="we", pady=(6, 0))
+            else:
+                ttk.Entry(khung, textvariable=bien[k], width=44).grid(row=i * 2, column=1, sticky="we", pady=(6, 0))
+            if goi_y:
+                ttk.Label(khung, text=goi_y, foreground="#777").grid(row=i * 2 + 1, column=1, sticky="w")
+        ttk.Label(khung, foreground="#555", wraplength=460, justify="left", text=(
+            "Gợi ý từ khóa em bé: 萌娃 (em bé dễ thương) · 宝宝辅食 (ăn dặm) · 辅食碗 (bát ăn dặm) · "
+            "宝宝餐椅 (ghế ăn) · 婴儿 (trẻ sơ sinh). Lần đầu: cửa sổ trình duyệt của công cụ mở ra — nếu Rednote "
+            "đòi đăng nhập thì quét mã QR bằng app Rednote trên điện thoại.")).grid(row=11, column=0, columnspan=2,
+                                                                                      sticky="w", pady=10)
+
+        def bat_dau():
+            try:
+                so = max(1, min(5, int(bien["so"].get())))
+            except ValueError:
+                so = 2
+            page = bien["page"].get().strip()
+            if page and not messagebox.askyesno("Đăng thử", f"Sẽ ĐĂNG THẬT 1 Reel lên Trang có ID {page}. Tiếp tục?",
+                                                parent=hop):
+                return
+            hop.destroy()
+            ts = ["thu-nhanh", "--ngach", ngach[bien["ngach"].get()], "--san-pham", bien["sp"].get().strip(),
+                  "--tu-khoa", bien["tk"].get().strip(), "--so", str(so)]
+            if page:
+                ts += ["--page-id", page]
+            self.chay(ts, sau=lambda: mo_thu_muc(DU_LIEU / "thu_nhanh"))
+
+        ttk.Button(khung, text="▶ Bắt đầu thử", style="Lon.TButton", command=bat_dau) \
+            .grid(row=12, column=0, columnspan=2, sticky="we")
+
     def dung_thu(self):
         f = filedialog.askopenfilename(title="Chọn video để dựng thử", filetypes=[("Video", "*.mp4 *.mov")])
         if f:
@@ -347,7 +397,7 @@ class BangDieuKhien(tk.Tk):
         if self.dang_chay and self.dang_chay.poll() is None:
             messagebox.showwarning("Đang bận", "Đang có tác vụ chạy, đợi xong hoặc bấm 'Dừng tác vụ'.")
             return None
-        if not CFG.exists() and tham_so[0] not in ("dung-thu",):
+        if not CFG.exists() and tham_so[0] not in ("dung-thu", "thu-nhanh"):
             messagebox.showwarning("Chưa cấu hình", "Vào tab 'Cài đặt lần đầu' và bấm '1. Lưu cấu hình' trước.")
             return None
         lenh = [python_chay(), "-u", str(GOC / "run.py"), *tham_so]

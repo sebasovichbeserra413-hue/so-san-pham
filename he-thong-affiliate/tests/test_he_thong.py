@@ -180,3 +180,13 @@ def test_bao_cao_va_sang_loc(moi_truong):
     noi_dung, dong = bao_cao.tong_hop(kho, cfg, hom_nay, [], ghi, {})
     assert "Đã đăng: 12/12" in noi_dung and "REUP_DN_01" in noi_dung and dong["Hoa hồng ngày"] == 31070 + 19080
     print(noi_dung)
+
+
+def test_ngach_em_be():
+    from aff.noi_dung import MAU
+    assert nhan_ngach("Bát ăn dặm silicon cho bé có đế hút") == "EB"
+    assert sinh_tu_khoa("Bát ăn dặm silicon cho bé", "EB")[0] == "辅食碗"
+    assert sinh_tu_khoa("Quà cho bé", "EB")[0] == "宝宝"  # chỉ có cụm chung chung
+    nd = tao_noi_dung("bát ăn dặm", "EB", "x")
+    assert "bát ăn dặm" in nd["Lời bình"] and caption_hop_le(nd["Caption"]) and "#mevabe" in nd["Caption"]
+    assert set(MAU) == {"DN", "DD", "GD", "TT", "EB"}

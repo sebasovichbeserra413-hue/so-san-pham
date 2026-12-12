@@ -65,6 +65,20 @@ MAU = {
         ],
         "hashtag": "#trangtritet #decortet #tet2027 #nhadeptet",
     },
+    "EB": {
+        "tieu_de": ["Bé ăn ngoan mẹ nhàn tênh", "Cưng xỉu với em bé này", "Mẹ bỉm mê món này lắm nè"],
+        "loi_binh": [
+            "Bé nhà ai mà ăn ngoan dữ vậy nè! Bí kíp là {ten} đó các mẹ, mẹ nhàn mà bé cũng vui.",
+            "Mẹ nào đang đau đầu vì con lười ăn thì xem cái này nha. Có {ten}, giờ ăn thành giờ chơi luôn.",
+            "Nhìn em bé cưng xỉu chưa kìa. Sắm thêm {ten} là chăm con nhẹ hẳn, mẹ có thời gian nghỉ ngơi.",
+        ],
+        "caption": [
+            "Bé ăn ngoan, mẹ rảnh tay đi pha trà sữa 😆 Mẹ nào cũng cần cái này không?",
+            "Ai mà cưng vậy trời 🥰 Mẹ nào muốn biết bí kíp thì bình luận \"xin\" nha!",
+            "Giờ ăn của con không còn là cuộc chiến nữa 😂 Tag ngay ông bố bà mẹ cần xem!",
+        ],
+        "hashtag": "#mevabe #andamchobe #embedethuong #mebim",
+    },
 }
 
 BINH_LUAN_LINK = [
