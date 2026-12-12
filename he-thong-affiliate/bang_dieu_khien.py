@@ -174,6 +174,9 @@ class BangDieuKhien(tk.Tk):
                 ("ℹ️ Xem trạng thái", lambda: self.chay(["trang-thai"]), "Bước nào đang khóa, hàng đợi hôm nay"),
                 ("🔓 Mở khóa các bước", lambda: self.chay(["mo-khoa", "tat-ca"]), "Sau khi đã sửa lỗi"),
                 ("📈 Thêm báo cáo Shopee…", self.them_bao_cao, "File click/đơn hàng theo Sub_ID"),
+                ("🔗 Xuất file tạo link", lambda: self.chay(["xuat-link"], sau=lambda: mo_thu_muc(DU_LIEU / "tao_link")),
+                 "Tải file này lên Shopee AFF trên PC"),
+                ("📥 Nhập file link từ Shopee…", self.them_link, "File kết quả tải về từ Shopee"),
             ]),
         ]
         luoi = ttk.Frame(f)
@@ -321,6 +324,9 @@ class BangDieuKhien(tk.Tk):
 
     def them_sp(self):
         self._them_file("nhap/san_pham", "Chọn file sản phẩm Shopee", ["nhap-san-pham"])
+
+    def them_link(self):
+        self._them_file("nhap/link_shopee", "Chọn file link rút gọn tải về từ Shopee", ["nhap-link"])
 
     def them_bao_cao(self):
         self._them_file("nhap/bao_cao_shopee", "Chọn file báo cáo Shopee (click/đơn hàng)", None)

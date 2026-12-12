@@ -11,6 +11,7 @@ from . import dung_video, facebook, rednote
 from .kho import (LINK_CHO_DUYET, LINK_CHO_XU_HUONG, LINK_DA_GAN, TT_CHO_DUNG, TT_CHO_DUYET, TT_CHO_VIDEO,
                   TT_DA_DANG, TT_LOI, TT_SAN_SANG, TT_THIEU_VIDEO, TT_TRANG_DUNG, TT_TRANG_LOAI, TT_TRANG_UU_TIEN,
                   VID_DA_GAN, VID_MOI)
+from .link_hang_loat import link_cho
 from .noi_dung import caption_hop_le, tao_binh_luan, tao_noi_dung
 from .shopee import chon_san_pham, link_hop_le, tao_link, tao_sub_id, trang_dang_chay
 from .tienich import DU_LIEU, CauDao, KhoaTienTrinh, NhatKy, bay_gio, chuoi_gio, doc_gio, la_dung, nghi, so_luot
@@ -83,6 +84,7 @@ def len_lich(bc: BoiCanh, ngay: date) -> int:
     trang = trang_dang_chay(kho)
     sp_all = kho.doc("SAN_PHAM")
     hang = kho.doc("HANG_DOI")
+    kho_link = {r["Khóa"]: r for r in kho.doc("LINK_SUBID")}
     da_co = {(h["Ngày"], h["Mã trang"]) for h in hang}
     ds_ngay = ngay.isoformat()
     duyet = che_do_duyet(cfg, ngay)
@@ -112,7 +114,8 @@ def len_lich(bc: BoiCanh, ngay: date) -> int:
             sp = ds_sp[i % len(ds_sp)]
             da_chon.add(sp["Mã SP"])
             ma_bai = f"{ngay:%y%m%d}-{int(ma):02d}-{i + 1}" if ma.isdigit() else f"{ngay:%y%m%d}-{ma}-{i + 1}"
-            link = tao_link(sp["Link gốc"], cfg["shopee"]["affiliate_id"], sub)
+            # ưu tiên link rút gọn chính chủ đã tạo hàng loạt trên Shopee; chưa có thì tạm dùng link dài
+            link = link_cho(kho_link, sp["Mã SP"], sub) or tao_link(sp["Link gốc"], cfg["shopee"]["affiliate_id"], sub)
             them.append({
                 "Mã bài": ma_bai, "Ngày": ds_ngay, "Khung giờ": gio, "Mã trang": ma, "Tên trang": t.get("Tên trang", ""),
                 "Sub_ID": sub, "Mã SP": sp["Mã SP"], "Sản phẩm": sp.get("Tên ngắn") or sp["Tên sản phẩm"],

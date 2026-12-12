@@ -190,3 +190,38 @@ def test_ngach_em_be():
     nd = tao_noi_dung("bát ăn dặm", "EB", "x")
     assert "bát ăn dặm" in nd["Lời bình"] and caption_hop_le(nd["Caption"]) and "#mevabe" in nd["Caption"]
     assert set(MAU) == {"DN", "DD", "GD", "TT", "EB"}
+
+
+def test_link_hang_loat(moi_truong, monkeypatch):
+    import csv as _csv
+    from aff import link_hang_loat as lh
+    cfg, kho, bc, tmp = moi_truong
+    monkeypatch.setattr(lh, "DU_LIEU", tmp / "du_lieu")
+    monkeypatch.setattr(lh, "THU_MUC_KQ", tmp / "nhap" / "link_shopee")
+    shopee.nhap_san_pham(kho, cfg, bc.nk)
+    quy_trinh.len_lich(bc, date.today())
+    f = lh.xuat_file(kho, bc.nk)
+    hang_xuat = list(_csv.DictReader(f.open(encoding="utf-8-sig")))
+    assert {r["Sub_id1"] for r in hang_xuat} == {"REUP_DN_01", "REUP_DD_02"} and len(hang_xuat) == 3
+
+    # (a) file kết quả có cột link gốc + sub_id
+    lh.THU_MUC_KQ.mkdir(parents=True)
+    with (lh.THU_MUC_KQ / "kq1.csv").open("w", encoding="utf-8-sig", newline="") as fh:
+        w = _csv.writer(fh)
+        w.writerow(["Link gốc", "Sub_id1", "Link ưu đãi"])
+        w.writerow([hang_xuat[0]["Link gốc"], hang_xuat[0]["Sub_id1"], "https://s.shopee.vn/AbC123"])
+    assert lh.nhap_ket_qua(kho, cfg, bc.nk) == 1
+    # (b) file kết quả chỉ có link rút gọn -> ghép theo thứ tự file đã xuất
+    with (lh.THU_MUC_KQ / "kq2.csv").open("w", encoding="utf-8-sig", newline="") as fh:
+        w = _csv.writer(fh)
+        w.writerow(["STT", "Link rút gọn"])
+        for i, _ in enumerate(hang_xuat):
+            w.writerow([i + 1, f"https://s.shopee.vn/X{i}"])
+    assert lh.nhap_ket_qua(kho, cfg, bc.nk) == 3
+
+    hang = kho.doc("HANG_DOI")
+    assert all(h["Link Sub_ID"].startswith("https://s.shopee.vn/X") for h in hang)
+    assert all(h["Link Sub_ID"] in h["Bình luận link"] for h in hang)
+    assert all(shopee.link_hop_le(h["Link Sub_ID"], h["Sub_ID"]) for h in hang)
+    assert lh.xuat_file(kho, bc.nk) is None  # đủ link rồi, không cần xuất nữa
+    assert not shopee.link_hop_le("https://evil.example/s.shopee.vn/x", "REUP_DN_01")

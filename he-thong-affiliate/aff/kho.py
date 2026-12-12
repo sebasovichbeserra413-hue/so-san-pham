@@ -45,6 +45,7 @@ TAB = {
                  "Lời bình", "Caption", "Link Sub_ID", "Bình luận link", "Duyệt đăng", "Trạng thái",
                  "Giờ đăng thực", "Link bài", "View", "Giờ đo view", "Duyệt gắn link", "Trạng thái link",
                  "Ghi chú"],
+    "LINK_SUBID": ["Khóa", "Mã SP", "Sub_ID", "Link gốc", "Link rút gọn", "Ngày tạo"],
     "HIEU_QUA_SUBID": ["Khóa", "Ngày", "Sub_ID", "Click", "Đơn", "Doanh thu", "Hoa hồng", "Nguồn file"],
     "BAO_CAO": ["Ngày", "Kế hoạch", "Đã đăng", "Lỗi", "Thiếu video", "Click", "Đơn", "Hoa hồng ngày",
                 "Hoa hồng tháng", "% mục tiêu", "Nội dung"],

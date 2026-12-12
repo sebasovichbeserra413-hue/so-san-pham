@@ -42,6 +42,15 @@ def gui_zalo(bc, noi_dung: str):
         bc.loi("zalo", str(e))
 
 
+def nhap_link_neu_co(bc):
+    from aff.link_hang_loat import nhap_ket_qua
+
+    try:
+        nhap_ket_qua(bc.kho, bc.cfg, bc.nk)
+    except Exception as e:
+        bc.nk.loi("tao_link", str(e))
+
+
 def chot_ca(bc, ngay: date):
     try:
         quy_trinh.theo_doi(bc)
@@ -102,7 +111,7 @@ def main():
     ap = argparse.ArgumentParser(description="Hệ thống Shopee Affiliate → Rednote → Reels Facebook")
     ap.add_argument("lenh", choices=[
         "khoi-tao", "dang-nhap", "nhap-san-pham", "chuan-bi", "dang-bai", "theo-doi", "chot-ca", "chay-dem",
-        "dung-thu", "thu-nhanh", "mo-khoa", "trang-thai", "cai-lich"])
+        "dung-thu", "thu-nhanh", "xuat-link", "nhap-link", "mo-khoa", "trang-thai", "cai-lich"])
     ap.add_argument("tham_so", nargs="?", help="mo-khoa: tên bước | dung-thu: file video")
     ap.add_argument("--thu", action="store_true", help="chạy thử: không mở trình duyệt, không đăng, không gửi Zalo")
     ap.add_argument("--ngay", help="YYYY-MM-DD (mặc định: hôm nay / ca vừa kết thúc)")
@@ -156,11 +165,22 @@ def main():
             if h["Ngày"] == hom_nay.isoformat():
                 dem[h["Trạng thái"]] = dem.get(h["Trạng thái"], 0) + 1
         print(f"Hàng đợi {hom_nay}:", dem or "trống")
+    elif a.lenh == "xuat-link":
+        from aff.link_hang_loat import xuat_file
+
+        f = xuat_file(kho, bc.nk)
+        if f:
+            print(f"FILE: {f}")
+    elif a.lenh == "nhap-link":
+        from aff.link_hang_loat import nhap_ket_qua
+
+        nhap_ket_qua(kho, cfg, bc.nk)
     elif a.lenh == "nhap-san-pham":
         from aff.shopee import nhap_san_pham
 
         nhap_san_pham(kho, cfg, bc.nk)
     elif a.lenh == "chuan-bi":
+        nhap_link_neu_co(bc)
         print(quy_trinh.chuan_bi(bc, hom_nay))
         gui_zalo(bc, bao_cao.tin_cho_duyet(kho, hom_nay, bc.nk.canh_bao))
     elif a.lenh == "dang-bai":
@@ -177,6 +197,7 @@ def main():
         chot_ca(bc, ngay_ca())
         bc.nk.canh_bao.clear()
         ngay_moi = bay_gio().date() if bay_gio().hour < 4 else bay_gio().date() + timedelta(days=1)
+        nhap_link_neu_co(bc)
         print(quy_trinh.chuan_bi(bc, ngay_moi))
         gui_zalo(bc, bao_cao.tin_cho_duyet(kho, ngay_moi, bc.nk.canh_bao))
 

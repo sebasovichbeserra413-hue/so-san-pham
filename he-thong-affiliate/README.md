@@ -101,6 +101,26 @@ Các mục bên dưới mô tả cùng các bước đó nhưng làm bằng dòn
 - **Trang `TẠM DỪNG`:** hệ thống bỏ qua hoàn toàn.
 - **Chống chạy chồng:** chỉ 1 tác vụ được dùng trình duyệt tại một thời điểm.
 
+## 3b. Shopee Affiliate: chỉ dùng 1 phiên trên PC (giảm rủi ro tài khoản)
+
+Công cụ **không bao giờ đăng nhập hay tự thao tác trên Shopee**. Mọi việc với Shopee bạn làm tay trên PC đang đăng nhập sẵn, vài ngày 1 lần, mỗi lần khoảng 10 phút:
+
+1. **Tìm sản phẩm** trên Shopee Affiliate như bạn vẫn làm. Ghi tên, giá, % hoa hồng và link gốc vào 1 file Excel, rồi bấm **🛒 Thêm file sản phẩm…** trên bảng điều khiển.
+2. Bấm **🔗 Xuất file tạo link**. Công cụ tạo file `TAO_LINK_<ngày>.csv`, liệt kê mỗi sản phẩm × mỗi Sub_ID cần dùng (đủ cho mọi Trang REUP và AI cùng ngách).
+3. Trên PC, vào Shopee Affiliate, mở mục **tạo link tùy chỉnh hàng loạt**, tải file đó lên rồi tải file kết quả về.
+4. Bấm **📥 Nhập file link từ Shopee…** và chọn file kết quả. Link rút gọn chính chủ `s.shopee.vn/...` được lưu vào tab **LINK_SUBID** và tự thay vào các bài chưa gắn link.
+
+Nếu tài khoản không có chức năng tạo hàng loạt: tạo link từng cái trên Shopee như bình thường, rồi dán vào cột *Link rút gọn* của tab LINK_SUBID (cột *Khóa* ghi theo dạng `Mã SP|Sub_ID`).
+
+Khi chưa có link rút gọn, hệ thống tạm dùng link dài `s.shopee.vn/an_redir?...&sub_id=...`.
+
+**Thói quen giúp giảm rủi ro cho tài khoản Shopee duy nhất:**
+- Giữ cố định 1 máy cho Shopee Affiliate (PC) và vài điện thoại quen dùng để đăng video và Live. Không đăng nhập thêm ở máy hoặc trình duyệt lạ.
+- Không đăng xuất rồi đăng nhập lại nhiều lần trong ngày. Bật xác minh 2 bước.
+- Không mở nhiều tab Shopee Affiliate cùng tạo link một lúc. Tạo hàng loạt 1 lần thay cho bấm lấy link liên tục.
+- Không dùng công cụ cào dữ liệu hay tự động bấm trên Shopee.
+- Mỗi link đều có Sub_ID riêng theo Trang, nên báo cáo Shopee tách được hiệu quả từng Trang, từng nhóm, từng phiên Live. Có thể đặt Sub_ID riêng cho nhóm và Live, ví dụ `NHOM_EB_01`, `LIVE_01`.
+
 ## 4. Lệnh thủ công
 
 ```
@@ -110,6 +130,8 @@ python run.py theo-doi            # đo view + gắn link bài đã duyệt
 python run.py chot-ca             # chốt ca + gửi báo cáo
 python run.py trang-thai          # xem bước nào đang khóa, hàng đợi hôm nay
 python run.py dung-thu video.mp4  # dựng thử 1 video để xem chất lượng
+python run.py xuat-link          # xuất file tạo link hàng loạt cho Shopee
+python run.py nhap-link          # nhập file link rút gọn trong nhap\\link_shopee
 <lệnh> --thu                      # chạy thử: không mở trình duyệt, không đăng, không gửi Zalo
 ```
 

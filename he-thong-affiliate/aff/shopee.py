@@ -44,7 +44,7 @@ def tim_cot(tieu_de: list[str], ten_goi: list[str], chi_chinh_xac: bool = False)
 
 
 def doc_bang(f: Path) -> list[dict]:
-    """Đọc .xlsx/.csv, tự tìm dòng tiêu đề (dòng đầu tiên có >= 3 ô)."""
+    """Đọc .xlsx/.csv, tự tìm dòng tiêu đề (dòng đầu tiên có >= 2 ô)."""
     if f.suffix.lower() in (".xlsx", ".xlsm"):
         import openpyxl
 
@@ -58,7 +58,7 @@ def doc_bang(f: Path) -> list[dict]:
                 break
             except UnicodeDecodeError:
                 continue
-    i = next((i for i, r in enumerate(hang) if sum(1 for x in r if str(x or "").strip()) >= 3), None)
+    i = next((i for i, r in enumerate(hang) if sum(1 for x in r if str(x or "").strip()) >= 2), None)
     if i is None:
         return []
     td = [str(x or "").strip() for x in hang[i]]
@@ -97,6 +97,10 @@ def tao_link(link_goc: str, affiliate_id: str, sub_id: str) -> str:
 
 
 def link_hop_le(link: str, sub_id: str) -> bool:
+    """Link rút gọn chính chủ (s.shopee.vn/...) lấy từ tab LINK_SUBID, hoặc link dài có đúng sub_id."""
+    link = str(link or "").strip()
+    if re.fullmatch(r"https://(s\.shopee\.vn|shope\.ee|shp\.ee|vn\.shp\.ee)/[A-Za-z0-9_-]+/?", link):
+        return True
     return link.startswith("https://") and "shopee" in link and f"sub_id={sub_id}" in link
 
 
