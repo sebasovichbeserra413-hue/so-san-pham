@@ -18,7 +18,7 @@ import yaml
 GOC = Path(__file__).resolve().parent
 DU_LIEU = GOC / "du_lieu"
 CFG = GOC / "config.yaml"
-PHIEN_BAN = "13/12-b · có nút cập nhật"
+PHIEN_BAN = "13/12-c · lọc file Lấy link hàng loạt"
 COC_COC = "C:/Program Files/CocCoc/Browser/Application/browser.exe"
 
 
@@ -44,6 +44,13 @@ def mo_thu_muc(p: Path):
         os.startfile(p)  # noqa: S606
     else:
         subprocess.Popen(["xdg-open", str(p)])
+
+
+def mo_file_loc_moi():
+    """Mở file Excel kết quả lọc sản phẩm mới nhất (trang ĐẠT / BỊ LOẠI)."""
+    fs = sorted((DU_LIEU / "loc_san_pham").glob("LOC_*.xlsx"))
+    if fs and sys.platform == "win32":
+        os.startfile(fs[-1])  # noqa: S606
 
 
 class BangDieuKhien(tk.Tk):
@@ -168,7 +175,7 @@ class BangDieuKhien(tk.Tk):
 
         nhom = [
             ("Chuẩn bị", [
-                ("🛒 Thêm file sản phẩm…", self.them_sp, "Chọn file Excel xuất từ Shopee, nhập ngay"),
+                ("🛒 Thêm file sản phẩm…", self.them_sp, "Chọn file Shopee (kể cả file Lấy link hàng loạt): tự lọc, chỉ SP đạt lên Sheet"),
                 ("🎬 Chuẩn bị video hôm nay", lambda: self.chay(["chuan-bi"]), "Lên lịch → tìm video Rednote → dựng"),
                 ("🧪 Dựng thử 1 video…", self.dung_thu, "Chọn 1 file .mp4 để xem chất lượng dựng"),
                 ("⚡ Thử nhanh Rednote…", self.thu_nhanh, "Tải video thật → dựng → (tùy chọn) đăng thử"),
@@ -350,7 +357,8 @@ class BangDieuKhien(tk.Tk):
             self.chay(["cai-lich"])
 
     def them_sp(self):
-        self._them_file("nhap/san_pham", "Chọn file sản phẩm Shopee", ["nhap-san-pham"])
+        self._them_file("nhap/san_pham", "Chọn file sản phẩm Shopee (file 'Lấy link hàng loạt' dùng được luôn)",
+                        ["nhap-san-pham"], sau=mo_file_loc_moi)
 
     def them_link(self):
         self._them_file("nhap/link_shopee", "Chọn file link rút gọn tải về từ Shopee", ["nhap-link"])
@@ -358,7 +366,7 @@ class BangDieuKhien(tk.Tk):
     def them_bao_cao(self):
         self._them_file("nhap/bao_cao_shopee", "Chọn file báo cáo Shopee (click/đơn hàng)", None)
 
-    def _them_file(self, dich, tieu_de, lenh):
+    def _them_file(self, dich, tieu_de, lenh, sau=None):
         fs = filedialog.askopenfilenames(title=tieu_de, filetypes=[("Excel/CSV", "*.xlsx *.csv")])
         if not fs:
             return
@@ -368,7 +376,7 @@ class BangDieuKhien(tk.Tk):
             shutil.copy(f, d / Path(f).name)
         self.ghi(f"📥 Đã thêm {len(fs)} file vào {dich}\n")
         if lenh:
-            self.chay(lenh)
+            self.chay(lenh, sau=sau)
         else:
             self.ghi("   File báo cáo sẽ được nhập khi chốt ca (hoặc bấm 'Chốt ca' ngay).\n")
 

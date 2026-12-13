@@ -10,16 +10,16 @@ from pathlib import Path
 from urllib.parse import quote, urlsplit, urlunsplit
 
 from .kho import TT_TRANG_DUNG
-from .tienich import chuan_hoa, duong_dan, phan_tram, so_luot, so_tien
+from .tienich import DU_LIEU, chuan_hoa, duong_dan, phan_tram, so_luot, so_tien
 from .tu_khoa import nhan_ngach, sinh_tu_khoa
 
 # Tên cột hay gặp trong file xuất của Shopee (so khớp không dấu, không phân biệt hoa thường)
 COT = {
     "ten": ["Tên sản phẩm", "Product Name", "Item Name", "Tên"],
     "gia": ["Giá", "Giá bán", "Price", "Item Price", "Giá thấp nhất"],
-    "hh": ["Tỷ lệ hoa hồng", "Hoa hồng", "Commission Rate", "Commission"],
+    "hh": ["Tỷ lệ hoa hồng", "Tỉ lệ hoa hồng", "Commission Rate", "Hoa hồng", "Commission"],
     "xtra": ["Hoa hồng Xtra", "Xtra", "Tỷ lệ hoa hồng người bán", "Seller Commission Rate", "Seller Commission"],
-    "da_ban": ["Đã bán", "Lượt bán", "Doanh số", "Sales", "Sold"],
+    "da_ban": ["Đã bán", "Lượt bán", "Doanh số", "Doanh thu", "Sales", "Sold"],
     "con_hang": ["Còn hàng", "Tồn kho", "Kho", "Stock"],
     "link": ["Link sản phẩm", "Product Link", "Link gốc", "Item Link", "URL", "Link"],
     "ngach": ["Ngách"],
@@ -139,7 +139,7 @@ def chuan_hoa_dong(d: dict, cot: dict) -> dict | None:
 def danh_gia(sp: dict, cfg: dict) -> tuple[bool, str]:
     s = cfg["shopee"]
     if sp["Ngách"] not in cfg["ngach"]:
-        return False, "không xác định được ngách (điền cột Ngách)"
+        return False, "không thuộc ngách nào đang chạy"
     if not (s["gia_min"] <= sp["Giá"] <= s["gia_max"]):
         return False, "giá ngoài khoảng"
     if sp["Tổng HH %"] < s["hoa_hong_min"]:
@@ -193,7 +193,7 @@ def cap_nhat_san_pham(kho, cfg, nk, moi: dict[str, dict]) -> int:
     # chấm điểm & chọn top theo ngách
     tat_ca = {**{k: v for k, v in cu.items()}, **moi}
     hop_le: dict[str, list] = {}
-    them, sua = [], {}
+    them, sua, loai = [], {}, []
     for ma, sp in moi.items():
         ok, ly_do = danh_gia(sp, cfg)
         sp["Điểm"] = diem(sp) if ok else 0
@@ -204,6 +204,9 @@ def cap_nhat_san_pham(kho, cfg, nk, moi: dict[str, dict]) -> int:
         sp["Trạng thái"] = "ĐẠT" if ok else f"LOẠI: {ly_do}"
         if ok:
             hop_le.setdefault(sp["Ngách"], []).append(sp)
+        if not ok and ma not in cu:
+            loai.append(dict(sp, **{"Lý do loại": ly_do}))   # không đưa lên Sheet
+            continue
         if ma in cu:
             # giữ từ khóa/tên ngắn người dùng đã sửa tay
             for c in ("Từ khóa Rednote", "Tên ngắn", "Ngách"):
@@ -227,9 +230,46 @@ def cap_nhat_san_pham(kho, cfg, nk, moi: dict[str, dict]) -> int:
                 sua.setdefault(sp["Mã SP"], {})["Trạng thái"] = tt
     kho.them("SAN_PHAM", them)
     kho.sua("SAN_PHAM", "Mã SP", {k: {c: v for c, v in d.items() if not c.startswith("_")} for k, d in sua.items()})
-    dat = sum(len(v) for v in hop_le.values())
-    nk.tin("nhap_san_pham", f"{len(moi)} sản phẩm mới/cập nhật, {dat} đạt bộ lọc; tổng {len(tat_ca)} trong kho")
-    return len(moi)
+    dat_moi = [sp for sp in moi.values() if str(sp.get("Trạng thái", "")).startswith(("ĐANG DÙNG", "DỰ PHÒNG"))]
+    file_loc = ghi_file_loc(dat_moi, loai)
+    nk.tin("nhap_san_pham", f"Đọc {len(moi)} sản phẩm: {len(dat_moi)} ĐẠT → đưa lên Sheet, {len(loai)} BỊ LOẠI → không đưa lên.")
+    if loai:
+        dem: dict[str, int] = {}
+        for sp in loai:
+            dem[sp["Lý do loại"]] = dem.get(sp["Lý do loại"], 0) + 1
+        nk.tin("nhap_san_pham", "Lý do loại: " + "; ".join(f"{k}: {v}" for k, v in dem.items()))
+    if file_loc:
+        nk.tin("nhap_san_pham", f"Xem chi tiết (mở bằng Excel): {file_loc}")
+    return len(dat_moi)
+
+
+COT_FILE_LOC = ["Mã SP", "Tên sản phẩm", "Ngách", "Giá", "Tổng HH %", "HH ước tính", "Đã bán", "Trạng thái",
+                "Lý do loại", "Link gốc"]
+
+
+def ghi_file_loc(dat: list[dict], loai: list[dict]) -> Path | None:
+    """File Excel 2 trang (ĐẠT / BỊ LOẠI) để xem kết quả lọc; mở thẳng bằng Excel, không phải tách cột."""
+    try:
+        import openpyxl
+    except ImportError:
+        return None
+    from .tienich import bay_gio
+
+    thu_muc = DU_LIEU / "loc_san_pham"
+    thu_muc.mkdir(parents=True, exist_ok=True)
+    f = thu_muc / f"LOC_{bay_gio():%Y-%m-%d_%H%M}.xlsx"
+    wb = openpyxl.Workbook()
+    for i, (ten, ds) in enumerate((("ĐẠT", dat), ("BỊ LOẠI", loai))):
+        ws = wb.active if i == 0 else wb.create_sheet()
+        ws.title = ten
+        ws.append(COT_FILE_LOC)
+        for sp in ds:
+            ws.append([sp.get(c) or "" for c in COT_FILE_LOC])
+        for cot, rong in zip("ABCDEFGHIJ", (22, 60, 7, 10, 10, 11, 9, 12, 28, 45)):
+            ws.column_dimensions[cot].width = rong
+        ws.freeze_panes = "A2"
+    wb.save(f)
+    return f
 
 
 def chon_san_pham(ds_sp: list[dict], ngach: str, so_luong: int, da_chon: set) -> list[dict]:

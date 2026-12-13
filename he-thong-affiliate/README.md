@@ -127,7 +127,11 @@ Công cụ **không bao giờ đăng nhập hay tự thao tác trên web Shopee*
 
 **Cách B, bán tự động trong lúc chờ API: dùng phiên Shopee trên PC, vài ngày 1 lần, khoảng 10 phút:**
 
-1. **Tìm sản phẩm** trên Shopee Affiliate như bạn vẫn làm. Ghi tên, giá, % hoa hồng và link gốc vào 1 file Excel, rồi bấm **🛒 Thêm file sản phẩm…** trên bảng điều khiển.
+1. **Tìm sản phẩm** trên Shopee Affiliate như bạn vẫn làm. Tick các sản phẩm, bấm **Lấy link hàng loạt** để tải file CSV về, rồi bấm **🛒 Thêm file sản phẩm…** trên bảng điều khiển.
+   - **Không cần mở file, không cần copy.** Công cụ đọc thẳng file CSV đó (cột Giá dạng `89,0k`, Tỉ lệ hoa hồng, Doanh thu, Link sản phẩm).
+   - Công cụ tự lọc: đúng ngách, giá 100k–300k, hoa hồng ≥ 7%. **Chỉ sản phẩm ĐẠT mới được đưa lên Google Sheet.**
+   - Kết quả lọc được lưu ở `du_lieu\loc_san_pham\LOC_<ngày giờ>.xlsx`, gồm 2 trang **ĐẠT** và **BỊ LOẠI** (có cột lý do). File này tự mở sau khi nhập xong.
+   - Nếu mở file CSV gốc bằng Excel mà mọi thứ dồn vào cột A: chọn cột A, vào **Data → Text to Columns → Delimited → Comma → Finish**.
 2. Bấm **🔗 Xuất file tạo link**. Công cụ tạo file `TAO_LINK_<ngày>.csv`, liệt kê mỗi sản phẩm × mỗi Sub_ID cần dùng (đủ cho mọi Trang REUP và AI cùng ngách).
 3. Trên PC, vào Shopee Affiliate, mở mục **tạo link tùy chỉnh hàng loạt**, tải file đó lên rồi tải file kết quả về.
 4. Bấm **📥 Nhập file link từ Shopee…** và chọn file kết quả. Link rút gọn chính chủ `s.shopee.vn/...` được lưu vào tab **LINK_SUBID** và tự thay vào các bài chưa gắn link.

@@ -88,6 +88,11 @@ def so_tien(v) -> int | None:
     if isinstance(v, (int, float)):
         return int(v)
     s = str(v).split("-")[0].split("~")[0]
+    # dạng viết tắt của Shopee Affiliate: "89,0k" "1,2tr"
+    m = re.search(r"(\d+(?:[.,]\d+)?)\s*(k|nghìn|nghin|tr|triệu|trieu)\b", s.lower() + " ")
+    if m:
+        he_so = 1000 if m.group(2) in ("k", "nghìn", "nghin") else 1_000_000
+        return int(round(float(m.group(1).replace(",", ".")) * he_so))
     s = re.sub(r"[^\d.,]", "", s)
     if not s:
         return None

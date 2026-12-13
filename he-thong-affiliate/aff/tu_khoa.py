@@ -19,6 +19,8 @@ TU_DIEN = [
     ("moc dan tuong", "挂钩", "DN"), ("tui hut chan khong", "真空压缩袋", "DN"), ("sap thom", "香薰", "DN"),
     ("khu mui", "除味", "DN"), ("chong nam moc", "除霉", "DN"), ("may hut am", "除湿", "DN"),
     ("cay lan bui", "粘毛器", "DN"), ("thung rac", "垃圾桶", "DN"), ("cay phui", "晾衣架", "DN"),
+    ("nuoc xa vai", "留香珠", "DN"), ("nuoc giat", "洗衣液", "DN"), ("vien giat", "洗衣凝珠", "DN"),
+    ("nuoc lau san", "地板清洁剂", "DN"), ("tui rac", "垃圾袋", "DN"),
     # ---- DD: dưỡng da
     ("serum", "精华", "DD"), ("tinh chat", "精华", "DD"), ("kem duong", "面霜", "DD"),
     ("kem chong nang", "防晒霜", "DD"), ("chong nang", "防晒", "DD"), ("sua rua mat", "洗面奶", "DD"),
@@ -28,6 +30,8 @@ TU_DIEN = [
     ("may rua mat", "洗脸仪", "DD"), ("may xong mat", "蒸脸器", "DD"), ("con lan da", "滚轮按摩", "DD"),
     ("kem mat", "眼霜", "DD"), ("retinol", "视黄醇", "DD"), ("vitamin c", "维C精华", "DD"),
     ("lam trang", "美白", "DD"), ("cap am", "补水", "DD"),
+    ("son duong", "润唇膏", "DD"), ("dau dua", "椰子油", "DD"), ("sua tam", "沐浴露", "DD"),
+    ("kem body", "身体乳", "DD"), ("xit khoang", "喷雾", "DD"),
     # ---- GD: giữ dáng
     ("tham yoga", "瑜伽垫", "GD"), ("day khang luc", "弹力带", "GD"), ("day nhay", "跳绳", "GD"),
     ("ta tay", "哑铃", "GD"), ("con lan bung", "健腹轮", "GD"), ("may massage", "按摩仪", "GD"),
@@ -42,7 +46,8 @@ TU_DIEN = [
     ("bao li xi", "红包", "TT"), ("hoa dao", "桃花", "TT"), ("hoa mai", "迎春花", "TT"), ("canh dao", "桃花枝", "TT"),
     ("hoa gia", "仿真花", "TT"), ("cay quat", "金桔", "TT"), ("tranh tet", "新年挂画", "TT"),
     ("phao gia", "鞭炮挂饰", "TT"), ("day treo", "挂饰", "TT"), ("decor tet", "新年布置", "TT"),
-    ("trang tri tet", "新年装饰", "TT"), ("khay mut", "果盘", "TT"), ("hop mut", "糖果盒", "TT"),
+    ("trang tri tet", "新年装饰", "TT"), ("lich tet", "新年日历", "TT"), ("lich treo", "挂历", "TT"),
+    ("lich 202", "日历", "TT"), ("khay mut", "果盘", "TT"), ("hop mut", "糖果盒", "TT"),
     ("binh hoa", "花瓶", "TT"), ("sticker dan", "窗花", "TT"), ("decal", "墙贴", "TT"), ("chu phuc", "福字", "TT"),
     ("den ngu", "氛围灯", "TT"), ("ru bang", "窗帘", "TT"), ("tham trai san", "地毯", "TT"),
     # ---- EB: mẹ & bé (ăn dặm, đồ dùng, em bé dễ thương)

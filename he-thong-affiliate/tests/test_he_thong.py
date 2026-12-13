@@ -70,6 +70,7 @@ def test_chon_khung():
 def moi_truong(tmp_path, monkeypatch):
     monkeypatch.setattr(tienich, "DU_LIEU", tmp_path / "du_lieu")
     monkeypatch.setattr(quy_trinh, "DU_LIEU", tmp_path / "du_lieu")
+    monkeypatch.setattr(shopee, "DU_LIEU", tmp_path / "du_lieu")
     cfg = tienich.tai_cau_hinh(tmp_path / "khong_co.yaml")
     cfg["shopee"]["affiliate_id"] = "17300000000"
     cfg["shopee"]["thu_muc_nhap"] = str(tmp_path / "nhap" / "san_pham")
@@ -113,7 +114,7 @@ def test_luong_day_du(moi_truong):
     shopee.nhap_san_pham(kho, cfg, bc.nk)
     sp = {s["Mã SP"]: s for s in kho.doc("SAN_PHAM")}
     assert sp["1_11"]["Trạng thái"] == "ĐANG DÙNG" and sp["1_11"]["Ngách"] == "DN"
-    assert sp["1_13"]["Trạng thái"].startswith("LOẠI") and sp["1_14"]["Trạng thái"].startswith("LOẠI")
+    assert "1_13" not in sp and "1_14" not in sp          # bị loại -> không đưa lên Sheet
     assert sp["1_11"]["Từ khóa Rednote"].startswith("拖把")
 
     assert quy_trinh.len_lich(bc, hom_nay) == 7
@@ -254,10 +255,10 @@ def test_shopee_api(moi_truong):
     kho.them("TRANG", [{"Mã trang": "03", "Tên trang": "Mẹ Bỉm", "Page ID": "333", "Luồng": "AI", "Ngách": "EB"}])
     api = _APIGia()
     cfg["shopee"]["tu_khoa_tim"] = {"EB": ["bát ăn dặm"]}
-    assert shopee_api.tim_theo_ngach(kho, cfg, bc.nk, api=api, ep=True) >= 2
+    assert shopee_api.tim_theo_ngach(kho, cfg, bc.nk, api=api, ep=True) == 1   # 1 đạt, 1 bị loại
     sp = {s["Mã SP"]: s for s in kho.doc("SAN_PHAM")}
     assert sp["9001"]["Trạng thái"] == "ĐANG DÙNG" and sp["9001"]["Tổng HH %"] == "12.0" and sp["9001"]["HH Xtra %"] == "9.0"
-    assert sp["9001"]["Link gốc"] == "https://shopee.vn/product/1/9001" and sp["9002"]["Trạng thái"].startswith("LOẠI")
+    assert sp["9001"]["Link gốc"] == "https://shopee.vn/product/1/9001" and "9002" not in sp
     assert shopee_api.tao_link_con_thieu(kho, cfg, bc.nk, api=api) == 1
     assert api.link_da_tao == [("https://shopee.vn/product/1/9001", ("AI_EB_03",))]
     assert shopee_api.tao_link_con_thieu(kho, cfg, bc.nk, api=api) == 0      # đã có, không tạo lại
@@ -292,3 +293,28 @@ def test_che_do_chi_video(moi_truong):
     assert len(can_dang) == 1 and quy_trinh.kiem_tra_truoc_khi_dang(can_dang[0]) == ""   # đăng được khi chưa có link
     noi_dung, _ = bao_cao.tong_hop(kho, cfg, hom_nay, [], [], {})
     assert "Đã đăng: 0/10" in noi_dung
+
+
+def test_file_lay_link_hang_loat(moi_truong, tmp_path):
+    """File CSV 'Lấy link sản phẩm hàng loạt' của Shopee Affiliate: thả nguyên file vào là đọc được."""
+    import openpyxl
+    cfg, kho, bc, tmp = moi_truong
+    thu_muc = tienich.duong_dan(cfg["shopee"]["thu_muc_nhap"])
+    for f in thu_muc.iterdir():
+        f.unlink()
+    (thu_muc / "Lay link san pham hang loat.csv").write_text(
+        "Mã sản phẩm,Tên sản phẩm,Giá,Doanh thu,Tên cửa hàng,Tỉ lệ hoa hồng,Hoa hồng,Link sản phẩm,Link ưu đãi\n"
+        "9281905841,\"Bộ Cây Lau Nhà Xoay 360 Độ, Chổi Lau Nhà Tự Vắt\",\"229,0k\",2k+,VClean,13%,₫29.770,"
+        "https://shopee.vn/product/11212739/9281905841,https://s.shopee.vn/AbCdEf\n"
+        "4919536795,Bột Rang Muối Hạnh Gà 500gr,\"50,8k\",20k+,Hạnh Gà,18%,₫9.149,"
+        "https://shopee.vn/product/50421059/4919536795,https://s.shopee.vn/5Aumxsaozv\n"
+        "27756989145,Nước xả vải siêu đậm đặc,\"89,0k\",600k+,Sạch Tinh Tươm,12%,₫10.680,"
+        "https://shopee.vn/product/716353758/27756989145,https://s.shopee.vn/4fyWMxcj0m\n", encoding="utf-8-sig")
+    assert shopee.nhap_san_pham(kho, cfg, bc.nk) == 1
+    sp = {s["Mã SP"]: s for s in kho.doc("SAN_PHAM")}
+    lau = sp["11212739_9281905841"]
+    assert lau["Giá"] in (229000, "229000") and float(lau["Tổng HH %"]) == 13.0 and lau["Ngách"] == "DN"
+    assert int(lau["Đã bán"]) == 2000 and "50421059_4919536795" not in sp
+    f = next((shopee.DU_LIEU / "loc_san_pham").glob("LOC_*.xlsx"))
+    wb = openpyxl.load_workbook(f)
+    assert wb["ĐẠT"].max_row == 2 and wb["BỊ LOẠI"].max_row == 3
