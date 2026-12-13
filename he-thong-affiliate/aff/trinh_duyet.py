@@ -56,7 +56,13 @@ def mo(cfg: dict):
     if exe:
         tham_so["executable_path"] = exe
     with sync_playwright() as p:
-        ctx = p.chromium.launch_persistent_context(**tham_so)
+        try:
+            ctx = p.chromium.launch_persistent_context(**tham_so)
+        except Exception as e:
+            raise RuntimeError(
+                "Không mở được trình duyệt của công cụ. Thường là do cửa sổ Cốc Cốc mở từ nút "
+                "'Đăng nhập tài khoản' VẪN ĐANG MỞ: hãy ĐÓNG hẳn cửa sổ đó rồi bấm chạy lại. "
+                f"(chi tiết: {str(e).splitlines()[0][:200]})") from e
         ctx.set_default_timeout(30_000)
         try:
             yield ctx

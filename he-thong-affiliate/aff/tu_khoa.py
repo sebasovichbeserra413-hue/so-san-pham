@@ -8,7 +8,7 @@ from __future__ import annotations
 from .tienich import bo_dau
 
 # Ngách: GD gia dụng & đồ bếp · MP mỹ phẩm & chăm sóc cá nhân · TN thời trang nữ · TE thời trang trẻ em
-#        TT trang trí & dọn dẹp nhà cửa dịp Tết
+#        TT trang trí & dọn dẹp nhà cửa dịp Tết · TP thực phẩm & ăn vặt
 # Mã cũ (bản trước) được quy đổi tự động
 CU_SANG_MOI = {"DN": "TT", "DD": "MP", "EB": "TE"}
 
@@ -39,11 +39,21 @@ TU_DIEN = [
     ("quat dien", "电风扇", "GD"), ("quat sac", "充电风扇", "GD"), ("ban ui", "挂烫机", "GD"), ("ban la", "熨斗", "GD"),
     ("can suc khoe", "体重秤", "GD"), ("can dien tu", "体重秤", "GD"),
     ("nuoc giat", "洗衣液", "GD"), ("nuoc xa vai", "柔顺剂", "GD"), ("nuoc giat xa", "洗衣液", "GD"),
-    ("vien giat", "洗衣凝珠", "GD"), ("gia vi", "调料", "GD"), ("nuoc mam", "鱼露", "GD"), ("mam nem", "蘸料", "GD"),
-    ("mam tom", "虾酱", "GD"), ("nuoc cham", "蘸料", "GD"), ("hat nem", "鸡精", "GD"), ("dau an", "食用油", "GD"),
+    ("vien giat", "洗衣凝珠", "GD"), ("ke gia vi", "调料收纳架", "GD"),
     ("bat an dam", "辅食碗", "GD"), ("an dam", "辅食", "GD"), ("ghe an dam", "宝宝餐椅", "GD"),
     ("binh sua", "奶瓶", "GD"), ("may ham sua", "温奶器", "GD"),
-    ("muoi tom", "蘸料", "GD"), ("muoi ot", "蘸料", "GD"), ("muoi hong", "玫瑰盐", "GD"), ("muoi tieu", "蘸料", "GD"),
+    # ---- TP: thực phẩm & ăn vặt
+    ("gia vi", "调料", "TP"), ("nuoc mam", "鱼露", "TP"), ("mam nem", "蘸料", "TP"), ("mam tom", "虾酱", "TP"),
+    ("nuoc cham", "蘸料", "TP"), ("hat nem", "鸡精", "TP"), ("dau an", "食用油", "TP"), ("muoi tom", "蘸料", "TP"),
+    ("muoi ot", "蘸料", "TP"), ("muoi hong", "玫瑰盐", "TP"), ("muoi tieu", "蘸料", "TP"), ("sa te", "辣椒酱", "TP"),
+    ("tuong ot", "辣椒酱", "TP"), ("an vat", "零食", "TP"), ("snack", "零食", "TP"), ("banh trang", "米纸零食", "TP"),
+    ("com chay", "锅巴", "TP"), ("kho ga", "鸡肉干", "TP"), ("kho bo", "牛肉干", "TP"), ("kho heo", "猪肉脯", "TP"),
+    ("kho muc", "鱿鱼丝", "TP"), ("banh keo", "零食", "TP"), ("keo ", "糖果", "TP"), ("banh quy", "饼干", "TP"),
+    ("banh tet", "年货", "TP"), ("mut tet", "年货", "TP"), ("hat dinh duong", "坚果", "TP"), ("hat dieu", "坚果", "TP"),
+    ("hat macca", "夏威夷果", "TP"), ("hanh nhan", "巴旦木", "TP"), ("oc cho", "核桃", "TP"), ("ngu coc", "燕麦片", "TP"),
+    ("yen mach", "燕麦", "TP"), ("tra ", "养生茶", "TP"), ("ca phe", "咖啡", "TP"), ("tao do", "红枣", "TP"),
+    ("mat ong", "蜂蜜", "TP"), ("bun ", "米粉", "TP"), ("mi tom", "方便面", "TP"), ("lap xuong", "腊肠", "TP"),
+    ("gio cha", "年货", "TP"), ("dac san", "特产", "TP"), ("thuc pham", "美食", "TP"), ("do an", "美食", "TP"),
     # ---- MP: mỹ phẩm, dưỡng da, chăm sóc cá nhân
     ("serum", "精华", "MP"), ("tinh chat", "精华", "MP"), ("kem duong", "面霜", "MP"), ("duong da", "护肤", "MP"),
     ("duong am", "保湿", "MP"), ("kem chong nang", "防晒霜", "MP"), ("chong nang", "防晒", "MP"),
@@ -123,6 +133,7 @@ DUOI = {
     "TN": ["穿搭", "显瘦", "搭配"],
     "TE": ["萌娃", "童装穿搭", "宝宝"],
     "TT": ["布置", "大扫除", "前后对比"],
+    "TP": ["好吃", "测评", "零食推荐"],
 }
 CHUNG = {
     "GD": ["厨房好物", "家居好物"],
@@ -130,16 +141,17 @@ CHUNG = {
     "TN": ["女装穿搭", "秋冬穿搭"],
     "TE": ["萌娃穿搭", "人类幼崽"],
     "TT": ["新年布置", "大扫除"],
+    "TP": ["零食推荐", "美食"],
 }
 
 # cụm chung chung: chỉ dùng khi không có cụm nào cụ thể hơn
 CHUNG_CHUNG = {"trang tri tet", "trang tri", "decor tet", "lam trang", "cap am", "hoa gia", "nha bep", "do dung bep",
                "duong da", "duong am", "my pham", "skincare", "cham soc da", "thoi trang", "set do", "bo do", "kids",
-               "don nha", "don dep", "ve sinh nha", "gia vi"}
+               "don nha", "don dep", "ve sinh nha", "gia vi", "thuc pham", "do an", "dac san", "an vat"}
 
 # Có các cụm này thì không xếp vào ngách nào (tránh "sạc dự phòng có đèn led" thành Trang trí Tết)
 KHONG_NGACH = ("sac du phong", "pin du phong", "nang luong mat troi", "loa bluetooth", "cu sac", "coc sac",
-               "op lung", "tai nghe", "gay chup anh", "gay selfie", "gia do dien thoai", "hat dinh duong")
+               "op lung", "tai nghe", "gay chup anh", "gay selfie", "gia do dien thoai")
 
 # dấu hiệu hàng cho trẻ em: thời trang có dấu hiệu này chuyển sang TE
 DAU_HIEU_TRE_EM = ("cho be ", "be gai", "be trai", "tre em", "so sinh", "baby ", "kids", "em be", " be 1", " be 2")
@@ -155,7 +167,8 @@ TAI_MUA = ("nuoc giat", "nuoc xa", "vien giat", "nuoc rua chen", "nuoc rua bat",
            "xit khoang", "xit duong", "duong the", "kem body", "tay te bao chet", "tay da chet", "bang ve sinh",
            "dung dich ve sinh", "ta dan", "bim ", "doi tat", "tat nam", "tat nu", "vo co", "tinh dau", " nhang ",
            "nhang than tai", "dung rac", "lau ban tho",
-           "sap thom", "lan khu mui", "dao cao")
+           "sap thom", "lan khu mui", "dao cao", "an vat", "snack", "banh trang", "com chay", "kho ga", "kho bo",
+           "hat dinh duong", "ngu coc", "tra ", "ca phe", "mat ong", "sa te", "tuong ot")
 
 
 def la_tai_mua(ten: str) -> bool:

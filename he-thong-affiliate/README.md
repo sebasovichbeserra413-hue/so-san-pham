@@ -56,7 +56,7 @@ Các mục bên dưới mô tả cùng các bước đó nhưng làm bằng dòn
    - tên nhóm Zalo;
    - ngày bắt đầu chạy thật.
 6. **Tạo các tab trên Sheet**: `python run.py khoi-tao`. Sau đó điền tay 2 tab:
-   - **TRANG**: điền đủ 5 trang. Mỗi trang cần *Tên trang*, *Page ID* và *Ngách*: GD (gia dụng & đồ bếp), MP (mỹ phẩm & chăm sóc cá nhân), TN (thời trang nữ), TE (thời trang trẻ em) hoặc TT (trang trí & dọn dẹp Tết). Mã cũ DN/DD/EB vẫn dùng được, tự quy đổi thành TT/MP/TE. *Luồng* để `REUP`.
+   - **TRANG**: điền đủ 5 trang. Mỗi trang cần *Tên trang*, *Page ID* và *Ngách*: GD (gia dụng & đồ bếp), MP (mỹ phẩm & chăm sóc cá nhân), TN (thời trang nữ), TE (thời trang trẻ em, Page mẹ & bé), TT (trang trí & dọn dẹp Tết) hoặc TP (thực phẩm & ăn vặt). Mã cũ DN/DD/EB vẫn dùng được, tự quy đổi thành TT/MP/TE. *Luồng* để `REUP`.
      - Page ID lấy ở: Trang → Giới thiệu → *Minh bạch về Trang*, hoặc số `asset_id=` trên link Meta Business Suite.
      - Cột `Sub_ID` hệ thống tự điền, ví dụ `REUP_GD_01`.
    - **NGUON_THEO_DOI**: dán link trang cá nhân Rednote của các tài khoản bạn đã follow, ghi *Ngách*, tick ô *Bật*.
@@ -135,7 +135,7 @@ Công cụ **không bao giờ đăng nhập hay tự thao tác trên web Shopee*
      `STT | Ngách | Tên ngắn | Tái mua | Giá | HH % | HH/đơn | Link ưu đãi | ☐ Test live | ☐ Test video | ☐ Đã rải link | Ghi chú | ...chi tiết`
      Cột **Link ưu đãi** để copy đi rải. Ba ô tick để đánh dấu đã dùng; nhập thêm file thì các ô tick và ghi chú vẫn được giữ.
      Có sẵn bộ lọc ở dòng tiêu đề (lọc theo ngách, lọc các SP chưa tick…).
-   - **5 ngách, theo thứ tự trên tab:** Gia dụng & đồ bếp → Mỹ phẩm & chăm sóc cá nhân → Thời trang nữ → Thời trang trẻ em → Trang trí & dọn dẹp Tết → Khác. Mỗi ngách một màu nền.
+   - **6 ngách, theo thứ tự trên tab:** Gia dụng & đồ bếp → Mỹ phẩm & chăm sóc cá nhân → Thời trang nữ → Thời trang trẻ em → Trang trí & dọn dẹp Tết → Thực phẩm & ăn vặt → Khác. Mỗi ngách một màu nền.
    - **Ưu tiên hàng tái mua** (dùng hết phải mua lại: nước giặt, gia vị, sữa tắm, mỹ phẩm…): cột *Tái mua* ghi ♻, luôn đứng đầu mỗi ngách, và được cộng điểm khi chọn sản phẩm cho Page.
    - Sản phẩm đạt lọc nhưng không thuộc ngách nào ghi Ngách = *Khác*, cột *Dùng cho Page* bỏ trống: vẫn dùng để live/rải link, nhưng Page không tự đăng.
    - Kết quả lọc được lưu ở `du_lieu\loc_san_pham\LOC_<ngày giờ>.xlsx`, gồm 2 trang **ĐẠT** và **BỊ LOẠI** (có cột lý do). File này tự mở sau khi nhập xong.

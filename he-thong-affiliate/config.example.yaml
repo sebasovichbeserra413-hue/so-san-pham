@@ -20,6 +20,7 @@ ngach:
   TN: "Thời trang nữ"
   TE: "Thời trang trẻ em"
   TT: "Trang trí & dọn dẹp Tết"
+  TP: "Thực phẩm & ăn vặt"
 
 shopee:
   affiliate_id: "SUA_AFFILIATE_ID"     # SỬA: ID tiếp thị liên kết (trang affiliate.shopee.vn > Tài khoản)
@@ -43,6 +44,7 @@ shopee:
     TN: ["áo khoác nữ", "set đồ nữ", "đầm nữ", "quần ống rộng nữ"]
     TE: ["set đồ bé gái", "đồ bộ cho bé", "áo dài cho bé", "áo khoác cho bé"]
     TT: ["trang trí tết", "cây lau nhà", "nước lau sàn", "bao lì xì"]
+    TP: ["đồ ăn vặt", "muối tôm", "hạt dinh dưỡng", "đặc sản"]
 
 lich_dang:
   ngay_bat_dau: "2026-12-12"           # SỬA nếu cần: ngày bắt đầu chạy thật
@@ -68,8 +70,9 @@ rednote:
     GD: ["厨房好物", "厨房神器", "家居好物"]
     MP: ["护肤", "护肤好物", "好物分享"]
     TN: ["穿搭", "女装穿搭", "秋冬穿搭"]
-    TE: ["萌娃穿搭", "童装", "人类幼崽"]
+    TE: ["萌娃", "人类幼崽", "宝宝日常", "萌娃穿搭"]   # Page mẹ & bé: video em bé dễ thương
     TT: ["新年布置", "大扫除", "春节装饰"]
+    TP: ["零食推荐", "美食", "年货"]
 
 video:
   thu_muc_nhac: "nhac_nen"             # thả nhạc miễn phí (.mp3) vào đây

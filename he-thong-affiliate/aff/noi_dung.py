@@ -62,8 +62,15 @@ MAU = {
     },
     "TE": {
         "loi_binh_chung": ["Trời ơi em bé nhà ai mà cưng xỉu vậy nè! Xem xong tự nhiên thấy mệt mỏi bay hết.",
-                           "Bé mặc đồ xinh là cả nhà vui lây. Nhìn là muốn sắm cho con liền.",
-                           "Tết này cho bé diện đồ xinh đi chúc Tết, đảm bảo nhận lì xì mỏi tay."],
+                           "Làm mẹ mệt thiệt, nhưng nhìn con cười một cái là quên hết luôn. Mẹ nào cũng hiểu cảm giác này ha.",
+                           "Em bé này đáng yêu quá trời, xem hoài không chán. Bé nhà bạn có lém lỉnh vậy không?",
+                           "Mỗi ngày bên con là một ngày vui. Mẹ bỉm nào thấy giống nhà mình thì điểm danh nha."],
+        "tieu_de_chung": ["Cưng xỉu với em bé này", "Hành trình làm mẹ", "Xem là hết mệt", "Bé nhà ai mà dễ thương vậy"],
+        "caption_chung": [
+            "Xem xong là hết mệt luôn á 🥰 Bé nhà bạn mấy tháng rồi, kể nghe với!",
+            "Làm mẹ là vậy đó, mệt mà vui 😆 Mẹ nào thấy giống nhà mình thì thả tim nha!",
+            "Ai mà cưng vậy trời 😍 Tag ngay ông bố bà mẹ cần xem cái này!",
+        ],
         "tieu_de": ["Bé diện Tết cưng xỉu", "Đồ xinh cho bé yêu", "Cả xóm khen bé mặc đẹp"],
         "loi_binh": [
             "Bé nhà ai mà mặc xinh dữ vậy nè! {ten} vải mềm, bé mặc thoải mái chạy nhảy cả ngày.",
@@ -75,7 +82,24 @@ MAU = {
             "Ai mà cưng vậy trời 🥰 Mẹ nào muốn biết mua ở đâu thì bình luận \"xin\" nha!",
             "Con mặc xinh là mẹ vui cả ngày 😍 Tag ngay ông bố bà mẹ cần xem!",
         ],
-        "hashtag": "#thoitrangtreem #dochobe #embedethuong #mebim",
+        "hashtag": "#embedethuong #hanhtrinhlamme #mebim #thoitrangtreem",
+    },
+    "TP": {
+        "loi_binh_chung": ["Nhìn thôi mà chảy nước miếng luôn rồi nè. Ai đang đói thì đừng xem nha!",
+                           "Món này mà nhâm nhi buổi tối coi phim thì hết sảy. Ăn một lần là ghiền.",
+                           "Tết tới nơi rồi, nhà mình sắm đồ ăn vặt chưa? Khách tới là có cái mời liền."],
+        "tieu_de": ["Ăn một lần là ghiền", "Đồ ăn vặt mê say", "Đói bụng đừng xem nha"],
+        "loi_binh": [
+            "Nói thiệt, {ten} này ăn một lần là ghiền luôn. Hết bịch là phải đặt bịch mới liền.",
+            "Tối coi phim mà có {ten} bên cạnh là hết sảy. Ngon, rẻ, cả nhà ai cũng mê.",
+            "Tết này nhà mình sắm {ten} để mời khách, ai ăn cũng hỏi mua ở đâu.",
+        ],
+        "caption": [
+            "Ai đang đói thì lướt qua liền nha 🤤 Bạn mê vị nào nhất?",
+            "Ăn một lần là ghiền, hết là mua lại liền 😋 Ai muốn thử thì bình luận \"xin\" nha!",
+            "Tag ngay đứa bạn hay rủ đi ăn vặt 😆",
+        ],
+        "hashtag": "#anvat #doanvat #monngon #dacsan",
     },
     "TT": {
         "loi_binh_chung": ["Dọn nhà đón Tết mà nhìn cái này là thấy đã mắt ghê. Sạch bong kin kít luôn!",
@@ -111,9 +135,9 @@ def tao_noi_dung(ten_ngan: str, ngach: str, khoa_ngau_nhien: str) -> dict:
     m = MAU[ngach]
     ten = str(ten_ngan or "").strip()
     return {
-        "Tiêu đề video": r.choice(m["tieu_de"]),
+        "Tiêu đề video": r.choice(m["tieu_de"] if ten else m.get("tieu_de_chung", m["tieu_de"])),
         "Lời bình": r.choice(m["loi_binh"]).format(ten=ten) if ten else r.choice(m["loi_binh_chung"]),
-        "Caption": f"{r.choice(m['caption'])}\n\n{m['hashtag']}",
+        "Caption": f"{r.choice(m['caption'] if ten else m.get('caption_chung', m['caption']))}\n\n{m['hashtag']}",
     }
 
 

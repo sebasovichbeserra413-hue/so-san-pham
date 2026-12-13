@@ -55,7 +55,7 @@ def test_ngach_va_tu_khoa():
 
 
 def test_caption_khong_co_link():
-    for ng in ("GD", "MP", "TN", "TE", "TT", "DN", "EB"):   # mã cũ vẫn dùng được
+    for ng in ("GD", "MP", "TN", "TE", "TT", "TP", "DN", "EB"):   # mã cũ vẫn dùng được
         assert caption_hop_le(tao_noi_dung("abc", ng, "x")["Caption"])
     assert not caption_hop_le("mua ngay https://s.shopee.vn/abc")
 
@@ -194,8 +194,11 @@ def test_ngach_moi_va_tai_mua():
     assert sinh_tu_khoa("Bát ăn dặm silicon cho bé", "GD")[0] == "辅食碗"
     assert sinh_tu_khoa("Quà Tết", "TE")[0] == "萌娃穿搭"          # không có cụm nào -> từ khóa chung của ngách
     nd = tao_noi_dung("set đồ bé gái", "TE", "x")
-    assert "set đồ bé gái" in nd["Lời bình"] and caption_hop_le(nd["Caption"]) and "#thoitrangtreem" in nd["Caption"]
-    assert {"GD", "MP", "TN", "TE", "TT"} <= set(MAU)
+    assert "set đồ bé gái" in nd["Lời bình"] and caption_hop_le(nd["Caption"]) and "#embedethuong" in nd["Caption"]
+    assert {"GD", "MP", "TN", "TE", "TT", "TP"} <= set(MAU)
+    assert nhan_ngach("Muối tôm Tây Ninh hũ 500g") == "TP" and nhan_ngach("Bánh tráng trộn ăn vặt") == "TP"
+    nd = tao_noi_dung("", "TE", "y")                  # Page mẹ bé, chỉ video: không nhắc sản phẩm, không bán hàng
+    assert nd["Lời bình"] in MAU["TE"]["loi_binh_chung"] and nd["Tiêu đề video"] in MAU["TE"]["tieu_de_chung"]
     assert chuan_ngach("dn") == "TT" and chuan_ngach("DD") == "MP" and chuan_ngach("EB") == "TE"
     assert la_tai_mua("Nước giặt xả TopGia túi 2L") and la_tai_mua("Muối tôm Tây Ninh")
     assert not la_tai_mua("Áo dài Nhã An tay loe") and not la_tai_mua("Gậy chụp ảnh phân loại màu")
@@ -285,7 +288,7 @@ def test_che_do_chi_video(moi_truong):
     hang = [h for h in kho.doc("HANG_DOI") if h["Mã trang"] == "03"]
     assert {h["Mã SP"] for h in hang} == {"CHU_DE_TE"} and not any(h["Link Sub_ID"] for h in hang)
     can = {n["Mã SP"]: n for n in quy_trinh.nhu_cau_video(bc, hom_nay)}
-    assert can["CHU_DE_TE"]["tu_khoa"][0] == "萌娃穿搭" and can["CHU_DE_TE"]["can"] == 3
+    assert can["CHU_DE_TE"]["tu_khoa"][0] == "萌娃" and can["CHU_DE_TE"]["can"] == 3
 
     f = tmp / "be.mp4"
     _video_mau(f, 8)

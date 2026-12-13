@@ -277,7 +277,7 @@ COT_TAB_NGAY = ["STT", "Ngách", "Tên ngắn", "Tái mua", "Giá", "HH %", "HH/
                 "Dùng cho Page", "Đã bán", "Tên cửa hàng", "Link sản phẩm", "Tên sản phẩm", "Mã SP", "Giờ nhập"]
 O_TICK_TAB_NGAY = ("Test live", "Test video", "Đã rải link")
 # màu nền nhóm ngách theo thứ tự ngách trong cấu hình; màu cuối cho "Khác"
-MAU_NGACH = ["E8F0FE", "FCE8F3", "F3E8FD", "FEF7E0", "E6F4EA", "F1F3F4"]
+MAU_NGACH = ["E8F0FE", "FCE8F3", "F3E8FD", "FEF7E0", "E6F4EA", "FDEBDD", "F1F3F4"]
 RONG_TAB_NGAY = {"STT": 45, "Ngách": 150, "Tên ngắn": 230, "Tái mua": 65, "Giá": 75, "HH %": 55, "HH/đơn": 70,
                  "Link ưu đãi": 230, "Test live": 70, "Test video": 75, "Đã rải link": 80, "Ghi chú": 180,
                  "Dùng cho Page": 95, "Tên sản phẩm": 380, "Link sản phẩm": 260}
