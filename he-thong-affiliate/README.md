@@ -129,7 +129,13 @@ Công cụ **không bao giờ đăng nhập hay tự thao tác trên web Shopee*
 
 1. **Tìm sản phẩm** trên Shopee Affiliate như bạn vẫn làm. Tick các sản phẩm, bấm **Lấy link hàng loạt** để tải file CSV về, rồi bấm **🛒 Thêm file sản phẩm…** trên bảng điều khiển.
    - **Không cần mở file, không cần copy.** Công cụ đọc thẳng file CSV đó (cột Giá dạng `89,0k`, Tỉ lệ hoa hồng, Doanh thu, Link sản phẩm).
-   - Công cụ tự lọc: đúng ngách, giá 100k–300k, hoa hồng ≥ 7%. **Chỉ sản phẩm ĐẠT mới được đưa lên Google Sheet.**
+   - Công cụ tự lọc: **giá từ 50k, hoa hồng từ 5%** (đổi ở tab Cài đặt lần đầu → ô *Lọc sản phẩm*). Chỉ sản phẩm ĐẠT mới được đưa lên Google Sheet.
+   - **Mỗi ngày 1 tab `SP_<ngày-tháng-năm>`**, luôn nằm đầu tiên trên Sheet. Nhập nhiều file trong ngày thì gộp vào cùng tab, không trùng.
+   - Bố cục tab ngày, xếp theo ngách rồi tiền hoa hồng/đơn từ cao xuống thấp:
+     `STT | Ngách | Tên ngắn | Giá | HH % | HH/đơn | Link ưu đãi | ☐ Test live | ☐ Test video | ☐ Đã rải link | Ghi chú | ...chi tiết`
+     Cột **Link ưu đãi** để copy đi rải. Ba ô tick để đánh dấu đã dùng; nhập thêm file thì các ô tick và ghi chú vẫn được giữ.
+     Có sẵn bộ lọc ở dòng tiêu đề (lọc theo ngách, lọc các SP chưa tick…).
+   - Sản phẩm đạt lọc nhưng không thuộc ngách nào ghi Ngách = *Khác*, cột *Dùng cho Page* bỏ trống: vẫn dùng để live/rải link, nhưng Page không tự đăng.
    - Kết quả lọc được lưu ở `du_lieu\loc_san_pham\LOC_<ngày giờ>.xlsx`, gồm 2 trang **ĐẠT** và **BỊ LOẠI** (có cột lý do). File này tự mở sau khi nhập xong.
    - Nếu mở file CSV gốc bằng Excel mà mọi thứ dồn vào cột A: chọn cột A, vào **Data → Text to Columns → Delimited → Comma → Finish**.
 2. Bấm **🔗 Xuất file tạo link**. Công cụ tạo file `TAO_LINK_<ngày>.csv`, liệt kê mỗi sản phẩm × mỗi Sub_ID cần dùng (đủ cho mọi Trang REUP và AI cùng ngách).

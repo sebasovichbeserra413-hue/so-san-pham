@@ -72,6 +72,15 @@ class KhoCucBo:
     def _f(self, tab):
         return self.dir / f"{tab}.csv"
 
+    def dam_bao_tab(self, tab, cot: list[str]):
+        """Tạo tab (ví dụ tab theo ngày) nếu chưa có."""
+        if not self._f(tab).exists():
+            self._ghi(tab, cot, [])
+
+    def ghi_lai(self, tab, cot: list[str], dong: list[dict], o_tick=(), rong=None):
+        """Ghi đè toàn bộ tab theo thứ tự mới (dùng cho tab sản phẩm theo ngày)."""
+        self._ghi(tab, cot, dong)
+
     def _tieu_de(self, tab):
         f = self._f(tab)
         if not f.exists():
@@ -185,6 +194,55 @@ class KhoGoogle:
                               "startColumnIndex": j, "endColumnIndex": j + 1},
                     "rule": {"condition": {"type": "BOOLEAN"}}}})
         self.ss.batch_update({"requests": yeu_cau})
+
+    def dam_bao_tab(self, tab, cot: list[str]):
+        """Tạo tab (ví dụ tab theo ngày) nếu chưa có, đặt ở vị trí đầu tiên: mở Sheet là thấy ngay ngày mới nhất."""
+        try:
+            self._bang(tab)
+            return
+        except Exception:  # noqa: BLE001  (gspread.WorksheetNotFound)
+            pass
+        ws = self.ss.add_worksheet(title=tab, rows=1000, cols=max(len(cot), 12), index=0)
+        ws.update(range_name="A1", values=[cot])
+        self.ss.batch_update({"requests": [
+            {"repeatCell": {"range": {"sheetId": ws.id, "startRowIndex": 0, "endRowIndex": 1},
+                            "cell": {"userEnteredFormat": {"textFormat": {"bold": True},
+                                                           "backgroundColor": {"red": 0.85, "green": 0.95, "blue": 0.85}}},
+                            "fields": "userEnteredFormat(textFormat,backgroundColor)"}},
+            {"updateSheetProperties": {"properties": {"sheetId": ws.id, "gridProperties": {"frozenRowCount": 1}},
+                                       "fields": "gridProperties.frozenRowCount"}}]})
+        self._ws[tab] = ws
+        self._td[tab] = list(cot)
+
+    def ghi_lai(self, tab, cot: list[str], dong: list[dict], o_tick=(), rong=None):
+        """Ghi đè toàn bộ tab theo thứ tự mới + ô tick, bộ lọc, độ rộng cột, cố định tiêu đề."""
+        ws = self._bang(tab)
+        n = max(len(dong) + 50, 200)
+        if ws.row_count < n + 1:
+            ws.add_rows(n + 1 - ws.row_count)
+        ws.clear()
+        ws.update(range_name="A1", values=[cot] + [[_gia_tri(d.get(c, "")) for c in cot] for d in dong],
+                  value_input_option="RAW")
+        self._td[tab] = list(cot)
+        yc = [{"clearBasicFilter": {"sheetId": ws.id}},
+              {"setBasicFilter": {"filter": {"range": {"sheetId": ws.id, "startRowIndex": 0,
+                                                       "endRowIndex": len(dong) + 1,
+                                                       "startColumnIndex": 0, "endColumnIndex": len(cot)}}}},
+              {"updateSheetProperties": {"properties": {"sheetId": ws.id, "gridProperties": {
+                  "frozenRowCount": 1, "frozenColumnCount": 3}},
+                  "fields": "gridProperties.frozenRowCount,gridProperties.frozenColumnCount"}}]
+        for c in o_tick:
+            j = cot.index(c)
+            yc.append({"setDataValidation": {"range": {"sheetId": ws.id, "startRowIndex": 1, "endRowIndex": n,
+                                                       "startColumnIndex": j, "endColumnIndex": j + 1},
+                                             "rule": {"condition": {"type": "BOOLEAN"}}}})
+        for c, w in (rong or {}).items():
+            if c in cot:
+                j = cot.index(c)
+                yc.append({"updateDimensionProperties": {
+                    "range": {"sheetId": ws.id, "dimension": "COLUMNS", "startIndex": j, "endIndex": j + 1},
+                    "properties": {"pixelSize": w}, "fields": "pixelSize"}})
+        self.ss.batch_update({"requests": yc})
 
     def doc(self, tab) -> list[dict]:
         gt = self._bang(tab).get_all_values()

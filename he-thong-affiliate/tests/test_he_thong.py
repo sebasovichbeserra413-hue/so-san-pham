@@ -73,6 +73,8 @@ def moi_truong(tmp_path, monkeypatch):
     monkeypatch.setattr(shopee, "DU_LIEU", tmp_path / "du_lieu")
     cfg = tienich.tai_cau_hinh(tmp_path / "khong_co.yaml")
     cfg["shopee"]["affiliate_id"] = "17300000000"
+    # các bài thử cũ kiểm cơ chế loại theo ngưỡng chặt (100k–300k, >= 7%); bài thử file hàng loạt dùng ngưỡng mặc định
+    cfg["shopee"].update(gia_min=100000, gia_max=300000, hoa_hong_min=7)
     cfg["shopee"]["thu_muc_nhap"] = str(tmp_path / "nhap" / "san_pham")
     cfg["shopee"]["thu_muc_bao_cao"] = str(tmp_path / "nhap" / "bao_cao")
     cfg["video"]["giong_doc"] = "thu"
@@ -299,6 +301,7 @@ def test_file_lay_link_hang_loat(moi_truong, tmp_path):
     """File CSV 'Lấy link sản phẩm hàng loạt' của Shopee Affiliate: thả nguyên file vào là đọc được."""
     import openpyxl
     cfg, kho, bc, tmp = moi_truong
+    cfg["shopee"].update(gia_min=50000, gia_max=0, hoa_hong_min=5)          # ngưỡng mặc định hiện tại
     thu_muc = tienich.duong_dan(cfg["shopee"]["thu_muc_nhap"])
     for f in thu_muc.iterdir():
         f.unlink()
@@ -310,11 +313,26 @@ def test_file_lay_link_hang_loat(moi_truong, tmp_path):
         "https://shopee.vn/product/50421059/4919536795,https://s.shopee.vn/5Aumxsaozv\n"
         "27756989145,Nước xả vải siêu đậm đặc,\"89,0k\",600k+,Sạch Tinh Tươm,12%,₫10.680,"
         "https://shopee.vn/product/716353758/27756989145,https://s.shopee.vn/4fyWMxcj0m\n", encoding="utf-8-sig")
-    assert shopee.nhap_san_pham(kho, cfg, bc.nk) == 1
+    assert shopee.nhap_san_pham(kho, cfg, bc.nk) == 3          # giá >= 50k, hoa hồng >= 5%
     sp = {s["Mã SP"]: s for s in kho.doc("SAN_PHAM")}
     lau = sp["11212739_9281905841"]
     assert lau["Giá"] in (229000, "229000") and float(lau["Tổng HH %"]) == 13.0 and lau["Ngách"] == "DN"
-    assert int(lau["Đã bán"]) == 2000 and "50421059_4919536795" not in sp
-    f = next((shopee.DU_LIEU / "loc_san_pham").glob("LOC_*.xlsx"))
+    assert int(lau["Đã bán"]) == 2000
+    assert "50421059_4919536795" not in sp                    # đạt lọc nhưng không thuộc ngách -> không cho Page
+    ngay = kho.doc(shopee.ten_tab_ngay())
+    assert [d["Tên ngắn"][:6] for d in ngay] == ["Bộ Cây", "Nước x", "Bột Ra"]   # DN theo HH/đơn, rồi Khác
+    assert [d["STT"] for d in ngay] == ["1", "2", "3"] and ngay[2]["Ngách"] == "Khác"
+    assert ngay[0]["Link ưu đãi"] == "https://s.shopee.vn/AbCdEf" and ngay[0]["Test live"] == "FALSE"
+    # nhập lại cùng ngày: không trùng, giữ ô tick người dùng đã đánh
+    kho.ghi_lai(shopee.ten_tab_ngay(), shopee.COT_TAB_NGAY,
+                [dict(d, **{"Đã rải link": "TRUE"}) if d["STT"] == "2" else d for d in ngay])
+    (thu_muc / "lan2.csv").write_text(
+        "Tên sản phẩm,Giá,Tỉ lệ hoa hồng,Link sản phẩm\n"
+        "Cây lau kính 2 mặt,\"150,0k\",20%,https://shopee.vn/product/1/777\n", encoding="utf-8-sig")
+    shopee.nhap_san_pham(kho, cfg, bc.nk)
+    ngay = kho.doc(shopee.ten_tab_ngay())
+    assert len(ngay) == 4 and ngay[0]["Mã SP"] == "1_777"
+    assert next(d for d in ngay if d["Tên ngắn"].startswith("Nước x"))["Đã rải link"] == "TRUE"
+    f = sorted((shopee.DU_LIEU / "loc_san_pham").glob("LOC_*.xlsx"))[0]
     wb = openpyxl.load_workbook(f)
-    assert wb["ĐẠT"].max_row == 2 and wb["BỊ LOẠI"].max_row == 3
+    assert wb["ĐẠT"].max_row == 4 and wb["BỊ LOẠI"].max_row == 1

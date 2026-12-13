@@ -18,7 +18,7 @@ import yaml
 GOC = Path(__file__).resolve().parent
 DU_LIEU = GOC / "du_lieu"
 CFG = GOC / "config.yaml"
-PHIEN_BAN = "13/12-c · lọc file Lấy link hàng loạt"
+PHIEN_BAN = "13/12-d · tab sản phẩm theo ngày"
 COC_COC = "C:/Program Files/CocCoc/Browser/Application/browser.exe"
 
 
@@ -139,10 +139,21 @@ class BangDieuKhien(tk.Tk):
                   foreground="#777").grid(row=7, column=3, sticky="w")
         f.columnconfigure(1, weight=1)
 
-        ttk.Separator(f).grid(row=10, column=0, columnspan=4, sticky="we", pady=10)
-        ttk.Label(f, text="Làm lần lượt 1 → 5", style="TieuDe.TLabel").grid(row=11, column=0, columnspan=4, sticky="w")
+        ttk.Label(f, text="Lọc sản phẩm").grid(row=10, column=0, sticky="w", pady=4)
+        loc = ttk.Frame(f)
+        loc.grid(row=10, column=1, columnspan=3, sticky="w")
+        self.o["gia_min"] = tk.StringVar(value=str(int(s.get("gia_min", 50000)) // 1000))
+        self.o["hh_min"] = tk.StringVar(value=str(s.get("hoa_hong_min", 5)))
+        ttk.Label(loc, text="giá từ").pack(side="left")
+        ttk.Entry(loc, textvariable=self.o["gia_min"], width=6).pack(side="left", padx=4)
+        ttk.Label(loc, text="k   ·   hoa hồng từ").pack(side="left")
+        ttk.Entry(loc, textvariable=self.o["hh_min"], width=5).pack(side="left", padx=4)
+        ttk.Label(loc, text="%   (SP đạt → tab SP_<ngày> trên Sheet)", foreground="#777").pack(side="left")
+
+        ttk.Separator(f).grid(row=11, column=0, columnspan=4, sticky="we", pady=10)
+        ttk.Label(f, text="Làm lần lượt 1 → 5", style="TieuDe.TLabel").grid(row=12, column=0, columnspan=4, sticky="w")
         hang = ttk.Frame(f)
-        hang.grid(row=12, column=0, columnspan=4, sticky="we", pady=6)
+        hang.grid(row=13, column=0, columnspan=4, sticky="we", pady=6)
         for i, (chu, lenh) in enumerate([
             ("1. Lưu cấu hình", self.luu_cfg),
             ("2. Kiểm tra máy", self.kiem_tra),
@@ -157,8 +168,8 @@ class BangDieuKhien(tk.Tk):
         ttk.Label(f, foreground="#555", justify="left", text=(
             "Sau bước 3: mở Google Sheet, điền tab TRANG (Tên trang, Page ID, Ngách DN/DD/GD/TT) "
             "và tab NGUON_THEO_DOI (link tài khoản Rednote đã follow, tick 'Bật').\n"
-            "Bước 4 mở Cốc Cốc riêng cho máy tự chạy: đăng nhập Facebook, Rednote, Zalo (quét QR) "
-            "rồi bấm OK ở hộp thoại."), wraplength=900).grid(row=13, column=0, columnspan=4, sticky="w")
+            "Bước 4 mở Cốc Cốc riêng cho máy tự chạy: đăng nhập Facebook, Rednote "
+            "rồi đóng cửa sổ đó để lưu."), wraplength=900).grid(row=14, column=0, columnspan=4, sticky="w")
 
     # ------------------------------------------------------------------ tab vận hành
     def _ve_tab_chay(self):
@@ -258,6 +269,12 @@ class BangDieuKhien(tk.Tk):
         c.setdefault("lich_dang", {})["ngay_bat_dau"] = ngay
         c.setdefault("trinh_duyet", {})["duong_dan"] = self.o["coccoc"].get().strip()
         c.setdefault("video", {})["giong_doc"] = self.o["giong"].get()
+        try:
+            c["shopee"]["gia_min"] = int(float(self.o["gia_min"].get().replace(",", ".")) * 1000)
+            c["shopee"]["hoa_hong_min"] = float(self.o["hh_min"].get().replace(",", "."))
+        except ValueError:
+            messagebox.showerror("Sai số", "Ô lọc sản phẩm: giá (nghìn đồng) và hoa hồng (%) phải là số, ví dụ 50 và 5")
+            return False
         c["shopee"]["api"] = {**(c["shopee"].get("api") or {}), "app_id": self.o["app_id"].get().strip(),
                               "secret": self.o["secret"].get().strip()}
         ghi_cfg(c)

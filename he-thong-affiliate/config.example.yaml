@@ -23,9 +23,10 @@ ngach:
 
 shopee:
   affiliate_id: "SUA_AFFILIATE_ID"     # SỬA: ID tiếp thị liên kết (trang affiliate.shopee.vn > Tài khoản)
-  gia_min: 100000
-  gia_max: 300000
-  hoa_hong_min: 7                      # % tổng hoa hồng tối thiểu
+  gia_min: 50000                       # giá tối thiểu (đồng)
+  gia_max: 0                           # 0 = không giới hạn giá trên
+  hoa_hong_min: 5                      # % tổng hoa hồng tối thiểu
+  tab_theo_ngay: true                  # mỗi ngày 1 tab SP_<ngày> trên Sheet chứa SP đạt lọc
   so_sp_moi_ngach: 10
   nhac_cap_nhat_sau_ngay: 3            # quá số ngày này chưa nhập file mới -> nhắc trong báo cáo
   thu_muc_nhap: "nhap/san_pham"        # thả file Excel sản phẩm xuất từ Shopee vào đây
