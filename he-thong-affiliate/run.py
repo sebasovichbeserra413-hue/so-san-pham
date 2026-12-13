@@ -94,6 +94,7 @@ def lenh_dang_nhap(cfg, chon: str):
     urls = [TRANG_DANG_NHAP[x] or cfg["rednote"].get("ten_mien", "https://www.xiaohongshu.com") for x in ds]
     print(f"Mở trình duyệt riêng của công cụ để đăng nhập: {', '.join(ds)}")
     print("Đăng nhập xong thì ĐÓNG cửa sổ trình duyệt đó để lưu phiên đăng nhập.")
+    print("⏳ Đang chờ bạn đóng cửa sổ Cốc Cốc... (trong lúc chờ, các nút khác tạm khóa)", flush=True)
     if mo_de_dang_nhap(cfg, urls) >= 0:
         print("Đã đóng trình duyệt — phiên đăng nhập đã được lưu.")
         return
@@ -236,4 +237,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except RuntimeError as e:          # lỗi đã có hướng dẫn tiếng Việt: in gọn, không in traceback dài
+        print(f"\n⚠ {e}", flush=True)
+        sys.exit(1)

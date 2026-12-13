@@ -18,7 +18,7 @@ import yaml
 GOC = Path(__file__).resolve().parent
 DU_LIEU = GOC / "du_lieu"
 CFG = GOC / "config.yaml"
-PHIEN_BAN = "14/12-b · 6 ngách + thử Page mẹ bé"
+PHIEN_BAN = "14/12-c · nút cập nhật luôn bấm được"
 COC_COC = "C:/Program Files/CocCoc/Browser/Application/browser.exe"
 
 
@@ -62,6 +62,7 @@ class BangDieuKhien(tk.Tk):
         self.hang_doi: queue.Queue = queue.Queue()
         self.dang_chay: subprocess.Popen | None = None
         self.nut: list[ttk.Button] = []
+        self.ten_tac_vu = ""
 
         kieu = ttk.Style(self)
         if "vista" in kieu.theme_names():
@@ -180,9 +181,8 @@ class BangDieuKhien(tk.Tk):
         ttk.Checkbutton(tren, text="Chạy thử (không mở trình duyệt, không đăng, không gửi Zalo)",
                         variable=self.thu).pack(side="left")
         ttk.Button(tren, text="📄 Mở Google Sheet", command=self.mo_sheet).pack(side="right")
-        b = ttk.Button(tren, text="⬇ Cập nhật bản mới", command=self.cap_nhat)
-        b.pack(side="right", padx=6)
-        self.nut.append(b)
+        # nút cập nhật KHÔNG bị khóa khi đang có tác vụ chạy
+        ttk.Button(tren, text="⬇ Cập nhật bản mới", command=self.cap_nhat).pack(side="right", padx=6)
 
         nhom = [
             ("Chuẩn bị", [
@@ -326,6 +326,13 @@ class BangDieuKhien(tk.Tk):
         threading.Thread(target=viec, daemon=True).start()
 
     def cap_nhat(self):
+        if self.dang_chay and self.dang_chay.poll() is None:
+            if not messagebox.askyesno("Đang có tác vụ chạy", f"Đang chạy: {self.ten_tac_vu}.\n"
+                                       "Dừng tác vụ đó để cập nhật? (Nếu đang mở cửa sổ đăng nhập, phiên đăng nhập "
+                                       "vẫn được lưu khi bạn đóng cửa sổ Cốc Cốc.)"):
+                return
+            self.dung()
+            self.dang_chay.wait(timeout=10)
         if messagebox.askyesno("Cập nhật", "Tải bản mới nhất từ GitHub?\n"
                                            "Cấu hình, dữ liệu, file nhập và nhạc nền được GIỮ NGUYÊN."):
             self.chay(["cap-nhat"], sau=lambda: messagebox.showinfo(
@@ -454,7 +461,10 @@ class BangDieuKhien(tk.Tk):
     # ------------------------------------------------------------------ chạy lệnh nền
     def chay(self, tham_so: list[str], stdin: bool = False, sau=None):
         if self.dang_chay and self.dang_chay.poll() is None:
-            messagebox.showwarning("Đang bận", "Đang có tác vụ chạy, đợi xong hoặc bấm 'Dừng tác vụ'.")
+            them = ("\n\nCông cụ đang chờ bạn ĐÓNG cửa sổ Cốc Cốc đăng nhập. Đóng cửa sổ đó là xong."
+                    if self.ten_tac_vu == "dang-nhap" else "")
+            messagebox.showwarning("Đang bận", f"Đang chạy: {self.ten_tac_vu}. Đợi xong hoặc bấm 'Dừng tác vụ' "
+                                               f"ở góc dưới.{them}")
             return None
         if not CFG.exists() and tham_so[0] not in ("dung-thu", "thu-nhanh", "cap-nhat"):
             messagebox.showwarning("Chưa cấu hình", "Vào tab 'Cài đặt lần đầu' và bấm '1. Lưu cấu hình' trước.")
@@ -471,6 +481,7 @@ class BangDieuKhien(tk.Tk):
                              stdin=subprocess.PIPE if stdin else subprocess.DEVNULL,
                              creationflags=0x08000000 if sys.platform == "win32" else 0)
         self.dang_chay = p
+        self.ten_tac_vu = tham_so[0]
 
         def doc():
             for dong in iter(p.stdout.readline, b""):

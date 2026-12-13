@@ -309,4 +309,12 @@ def mo_kho(cfg: dict):
     g = cfg["google_sheet"]
     if g.get("che_do_cuc_bo"):
         return KhoCucBo()
-    return KhoGoogle(g["id"], duong_dan(g["file_khoa"]))
+    khoa = duong_dan(g["file_khoa"])
+    if not khoa.exists():
+        raise RuntimeError(
+            f"Chưa có file khóa Google ({khoa}). Vào tab 'Cài đặt lần đầu' → ô 'File khóa Google' → bấm "
+            "'Chọn file…' để chọn file .json tải từ Google Cloud (tài khoản dịch vụ), rồi bấm '1. Lưu cấu hình'. "
+            "Nút 'Thử nhanh Rednote' không cần file này.")
+    if str(g.get("id", "")).startswith("SUA") or not str(g.get("id", "")).strip():
+        raise RuntimeError("Chưa điền link Google Sheet ở tab 'Cài đặt lần đầu'.")
+    return KhoGoogle(g["id"], khoa)
