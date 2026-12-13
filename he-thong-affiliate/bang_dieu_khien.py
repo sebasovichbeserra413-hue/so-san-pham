@@ -18,7 +18,7 @@ import yaml
 GOC = Path(__file__).resolve().parent
 DU_LIEU = GOC / "du_lieu"
 CFG = GOC / "config.yaml"
-PHIEN_BAN = "13/12-d · tab sản phẩm theo ngày"
+PHIEN_BAN = "14/12 · 5 ngách mới + ưu tiên tái mua"
 COC_COC = "C:/Program Files/CocCoc/Browser/Application/browser.exe"
 
 
@@ -166,7 +166,7 @@ class BangDieuKhien(tk.Tk):
             hang.columnconfigure(i, weight=1)
             self.nut.append(b)
         ttk.Label(f, foreground="#555", justify="left", text=(
-            "Sau bước 3: mở Google Sheet, điền tab TRANG (Tên trang, Page ID, Ngách DN/DD/GD/TT) "
+            "Sau bước 3: mở Google Sheet, điền tab TRANG (Tên trang, Page ID, Ngách GD/MP/TN/TE/TT) "
             "và tab NGUON_THEO_DOI (link tài khoản Rednote đã follow, tick 'Bật').\n"
             "Bước 4 mở Cốc Cốc riêng cho máy tự chạy: đăng nhập Facebook, Rednote "
             "rồi đóng cửa sổ đó để lưu."), wraplength=900).grid(row=14, column=0, columnspan=4, sticky="w")
@@ -404,10 +404,10 @@ class BangDieuKhien(tk.Tk):
         hop.grab_set()
         khung = ttk.Frame(hop, padding=14)
         khung.pack(fill="both", expand=True)
-        ngach = {"EB – Mẹ & bé": "EB", "DN – Dọn nhà": "DN", "DD – Dưỡng da": "DD", "GD – Giữ dáng": "GD",
-                 "TT – Trang trí Tết": "TT"}
-        bien = {"ngach": tk.StringVar(value="EB – Mẹ & bé"), "sp": tk.StringVar(value=""),
-                "tk": tk.StringVar(value="萌娃, 宝宝辅食, 人类幼崽"), "so": tk.StringVar(value="2"),
+        ngach = {"TE – Thời trang trẻ em": "TE", "GD – Gia dụng & đồ bếp": "GD", "MP – Mỹ phẩm & chăm sóc": "MP",
+                 "TN – Thời trang nữ": "TN", "TT – Trang trí & dọn dẹp Tết": "TT"}
+        bien = {"ngach": tk.StringVar(value="TE – Thời trang trẻ em"), "sp": tk.StringVar(value=""),
+                "tk": tk.StringVar(value="萌娃穿搭, 童装, 人类幼崽"), "so": tk.StringVar(value="2"),
                 "page": tk.StringVar(value="")}
         dong = [("Ngách", "ngach", None), ("Tên sản phẩm (đọc trong lời bình)", "sp", "để trống = video thường, không nhắc sản phẩm"),
                 ("Từ khóa Rednote (tiếng Trung, dấu phẩy)", "tk", "để trống = máy tự sinh từ tên sản phẩm"),

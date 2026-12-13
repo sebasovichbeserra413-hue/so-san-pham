@@ -7,91 +7,180 @@ from __future__ import annotations
 
 from .tienich import bo_dau
 
-# (cụm tiếng Việt không dấu, từ khóa tiếng Trung, ngách)
+# Ngách: GD gia dụng & đồ bếp · MP mỹ phẩm & chăm sóc cá nhân · TN thời trang nữ · TE thời trang trẻ em
+#        TT trang trí & dọn dẹp nhà cửa dịp Tết
+# Mã cũ (bản trước) được quy đổi tự động
+CU_SANG_MOI = {"DN": "TT", "DD": "MP", "EB": "TE"}
+
+
+def chuan_ngach(ma: str) -> str:
+    ma = str(ma or "").strip().upper()
+    return CU_SANG_MOI.get(ma, ma)
+
+
+# (cụm tiếng Việt không dấu, từ khóa tiếng Trung để tìm video Rednote, ngách)
 TU_DIEN = [
-    # ---- DN: dọn nhà
-    ("cay lau nha", "拖把", "DN"), ("choi lau", "拖把", "DN"), ("lau kinh", "擦玻璃神器", "DN"),
-    ("may hut bui", "吸尘器", "DN"), ("hut bui", "吸尘器", "DN"), ("robot hut", "扫地机器人", "DN"),
-    ("chai xit", "清洁喷雾", "DN"), ("tay rua", "清洁剂", "DN"), ("tay nha bep", "厨房去油污", "DN"),
-    ("tay dau mo", "去油污", "DN"), ("ve sinh may giat", "洗衣机清洁", "DN"), ("tay bon cau", "马桶清洁", "DN"),
-    ("ban chai", "清洁刷", "DN"), ("khan lau", "抹布", "DN"), ("gang tay", "清洁手套", "DN"),
-    ("ke de do", "收纳架", "DN"), ("hop dung", "收纳盒", "DN"), ("tu vai", "收纳柜", "DN"),
-    ("moc dan tuong", "挂钩", "DN"), ("tui hut chan khong", "真空压缩袋", "DN"), ("sap thom", "香薰", "DN"),
-    ("khu mui", "除味", "DN"), ("chong nam moc", "除霉", "DN"), ("may hut am", "除湿", "DN"),
-    ("cay lan bui", "粘毛器", "DN"), ("thung rac", "垃圾桶", "DN"), ("cay phui", "晾衣架", "DN"),
-    ("nuoc xa vai", "留香珠", "DN"), ("nuoc giat", "洗衣液", "DN"), ("vien giat", "洗衣凝珠", "DN"),
-    ("nuoc lau san", "地板清洁剂", "DN"), ("tui rac", "垃圾袋", "DN"),
-    # ---- DD: dưỡng da
-    ("serum", "精华", "DD"), ("tinh chat", "精华", "DD"), ("kem duong", "面霜", "DD"),
-    ("kem chong nang", "防晒霜", "DD"), ("chong nang", "防晒", "DD"), ("sua rua mat", "洗面奶", "DD"),
-    ("toner", "爽肤水", "DD"), ("nuoc hoa hong", "爽肤水", "DD"), ("mat na", "面膜", "DD"),
-    ("tay trang", "卸妆", "DD"), ("tay te bao chet", "去角质", "DD"), ("tri mun", "祛痘", "DD"),
-    ("mun dau den", "黑头", "DD"), ("duong moi", "润唇膏", "DD"), ("duong the", "身体乳", "DD"),
-    ("may rua mat", "洗脸仪", "DD"), ("may xong mat", "蒸脸器", "DD"), ("con lan da", "滚轮按摩", "DD"),
-    ("kem mat", "眼霜", "DD"), ("retinol", "视黄醇", "DD"), ("vitamin c", "维C精华", "DD"),
-    ("lam trang", "美白", "DD"), ("cap am", "补水", "DD"),
-    ("son duong", "润唇膏", "DD"), ("dau dua", "椰子油", "DD"), ("sua tam", "沐浴露", "DD"),
-    ("kem body", "身体乳", "DD"), ("xit khoang", "喷雾", "DD"),
-    # ---- GD: giữ dáng
-    ("tham yoga", "瑜伽垫", "GD"), ("day khang luc", "弹力带", "GD"), ("day nhay", "跳绳", "GD"),
-    ("ta tay", "哑铃", "GD"), ("con lan bung", "健腹轮", "GD"), ("may massage", "按摩仪", "GD"),
-    ("sung massage", "筋膜枪", "GD"), ("dai nit bung", "收腹带", "GD"), ("dai giam mo", "燃脂带", "GD"),
-    ("vong lac", "呼啦圈", "GD"), ("can dien tu", "体脂秤", "GD"), ("can suc khoe", "体脂秤", "GD"),
-    ("binh nuoc", "大容量水杯", "GD"), ("bot protein", "蛋白粉", "GD"), ("ngu coc", "燕麦", "GD"),
-    ("tra giam can", "减脂茶", "GD"), ("may chay bo", "跑步机", "GD"), ("xe dap tap", "动感单车", "GD"),
-    ("bong tap", "瑜伽球", "GD"), ("dung cu tap", "健身器材", "GD"), ("eo thon", "瘦腰", "GD"),
-    # ---- TT: trang trí Tết
-    ("den led", "LED灯串", "TT"), ("day den", "灯串", "TT"), ("den nhay", "灯串", "TT"),
-    ("den long", "灯笼", "TT"), ("cau doi", "春联", "TT"), ("lixi", "红包", "TT"), ("li xi", "红包", "TT"),
-    ("bao li xi", "红包", "TT"), ("hoa dao", "桃花", "TT"), ("hoa mai", "迎春花", "TT"), ("canh dao", "桃花枝", "TT"),
-    ("hoa gia", "仿真花", "TT"), ("cay quat", "金桔", "TT"), ("tranh tet", "新年挂画", "TT"),
-    ("phao gia", "鞭炮挂饰", "TT"), ("day treo", "挂饰", "TT"), ("decor tet", "新年布置", "TT"),
-    ("trang tri tet", "新年装饰", "TT"), ("lich tet", "新年日历", "TT"), ("lich treo", "挂历", "TT"),
-    ("lich 202", "日历", "TT"), ("khay mut", "果盘", "TT"), ("hop mut", "糖果盒", "TT"),
-    ("binh hoa", "花瓶", "TT"), ("sticker dan", "窗花", "TT"), ("decal", "墙贴", "TT"), ("chu phuc", "福字", "TT"),
-    ("den ngu", "氛围灯", "TT"), ("ru bang", "窗帘", "TT"), ("tham trai san", "地毯", "TT"),
-    # ---- EB: mẹ & bé (ăn dặm, đồ dùng, em bé dễ thương)
-    ("an dam", "辅食", "EB"), ("bat an dam", "辅食碗", "EB"), ("chen an dam", "辅食碗", "EB"),
-    ("may xay an dam", "辅食机", "EB"), ("noi nau chao", "辅食锅", "EB"), ("noi an dam", "辅食锅", "EB"),
-    ("thia an dam", "宝宝勺子", "EB"), ("dia an", "宝宝餐盘", "EB"), ("khay an", "宝宝餐盘", "EB"),
-    ("ghe an", "宝宝餐椅", "EB"), ("yem", "围兜", "EB"), ("binh sua", "奶瓶", "EB"),
-    ("coc tap uong", "学饮杯", "EB"), ("may hut sua", "吸奶器", "EB"), ("may tiet trung", "奶瓶消毒器", "EB"),
-    ("may ham sua", "温奶器", "EB"), ("khan sua", "口水巾", "EB"), ("ta dan", "纸尿裤", "EB"),
-    ("bim quan", "拉拉裤", "EB"), ("do choi", "益智玩具", "EB"), ("tham choi", "爬行垫", "EB"),
-    ("xe day", "婴儿推车", "EB"), ("dia ru", "安抚奶嘴", "EB"), ("ti gia", "安抚奶嘴", "EB"),
-    ("quan ao so sinh", "婴儿衣服", "EB"), ("bodysuit", "婴儿连体衣", "EB"), ("noi cho be", "宝宝", "EB"),
-    ("em be", "萌娃", "EB"), ("so sinh", "新生儿", "EB"), ("cho be", "宝宝", "EB"),
+    # ---- GD: gia dụng & đồ bếp
+    ("noi chien khong dau", "空气炸锅", "GD"), ("noi chien", "空气炸锅", "GD"), ("noi lau", "电火锅", "GD"),
+    ("noi com dien", "电饭煲", "GD"), ("noi com", "电饭煲", "GD"), ("noi ap suat", "高压锅", "GD"),
+    ("noi chong dinh", "不粘锅", "GD"), ("chao chong dinh", "不粘锅", "GD"), ("chao", "炒锅", "GD"),
+    ("bo noi", "锅具套装", "GD"), ("may xay", "料理机", "GD"), ("may xay sinh to", "破壁机", "GD"),
+    ("may ep", "榨汁机", "GD"), ("am sieu toc", "电热水壶", "GD"), ("binh giu nhiet", "保温杯", "GD"),
+    ("coc giu nhiet", "保温杯", "GD"), ("hop com", "便当盒", "GD"), ("hop dung thuc pham", "保鲜盒", "GD"),
+    ("hop thuc pham", "保鲜盒", "GD"), ("mang boc", "保鲜膜", "GD"),
+    ("ke gia vi", "调料收纳架", "GD"), ("ke de gia vi", "调料收纳架", "GD"), ("lo gia vi", "调料罐", "GD"),
+    ("hu gia vi", "调料罐", "GD"), ("ro inox", "沥水篮", "GD"), ("ro nhua", "沥水篮", "GD"), ("thot", "砧板", "GD"),
+    ("dao bep", "菜刀", "GD"), ("bo dao", "刀具套装", "GD"), ("bat dia", "碗盘", "GD"), ("bo bat", "碗具", "GD"),
+    ("coc thuy tinh", "玻璃杯", "GD"), ("nuoc rua chen", "洗洁精", "GD"), ("nuoc rua bat", "洗洁精", "GD"),
+    ("mieng rua", "洗碗海绵", "GD"), ("giay lau bep", "厨房纸巾", "GD"), ("khan lau bep", "厨房抹布", "GD"),
+    ("nha bep", "厨房好物", "GD"), ("do dung bep", "厨房好物", "GD"), ("bep tu", "电磁炉", "GD"),
+    ("lo vi song", "微波炉", "GD"), ("lo nuong", "烤箱", "GD"), ("may lam sua hat", "豆浆机", "GD"),
+    ("may loc nuoc", "净水器", "GD"), ("voi loc nuoc", "净水龙头", "GD"), ("may loc khong khi", "空气净化器", "GD"),
+    ("quat dien", "电风扇", "GD"), ("quat sac", "充电风扇", "GD"), ("ban ui", "挂烫机", "GD"), ("ban la", "熨斗", "GD"),
+    ("can suc khoe", "体重秤", "GD"), ("can dien tu", "体重秤", "GD"),
+    ("nuoc giat", "洗衣液", "GD"), ("nuoc xa vai", "柔顺剂", "GD"), ("nuoc giat xa", "洗衣液", "GD"),
+    ("vien giat", "洗衣凝珠", "GD"), ("gia vi", "调料", "GD"), ("nuoc mam", "鱼露", "GD"), ("mam nem", "蘸料", "GD"),
+    ("mam tom", "虾酱", "GD"), ("nuoc cham", "蘸料", "GD"), ("hat nem", "鸡精", "GD"), ("dau an", "食用油", "GD"),
+    ("bat an dam", "辅食碗", "GD"), ("an dam", "辅食", "GD"), ("ghe an dam", "宝宝餐椅", "GD"),
+    ("binh sua", "奶瓶", "GD"), ("may ham sua", "温奶器", "GD"),
+    ("muoi tom", "蘸料", "GD"), ("muoi ot", "蘸料", "GD"), ("muoi hong", "玫瑰盐", "GD"), ("muoi tieu", "蘸料", "GD"),
+    # ---- MP: mỹ phẩm, dưỡng da, chăm sóc cá nhân
+    ("serum", "精华", "MP"), ("tinh chat", "精华", "MP"), ("kem duong", "面霜", "MP"), ("duong da", "护肤", "MP"),
+    ("duong am", "保湿", "MP"), ("kem chong nang", "防晒霜", "MP"), ("chong nang", "防晒", "MP"),
+    ("sua rua mat", "洗面奶", "MP"), ("toner", "爽肤水", "MP"), ("nuoc hoa hong", "爽肤水", "MP"),
+    ("mat na", "面膜", "MP"), ("tay trang", "卸妆", "MP"), ("bong tay trang", "化妆棉", "MP"),
+    ("tay te bao chet", "去角质", "MP"), ("tay da chet", "去角质", "MP"), ("tri mun", "祛痘", "MP"),
+    ("mun dau den", "黑头", "MP"), ("duong moi", "润唇膏", "MP"), ("son duong", "润唇膏", "MP"),
+    ("son moi", "口红", "MP"), ("son kem", "唇釉", "MP"), ("son tint", "唇釉", "MP"), ("lipstick", "口红", "MP"),
+    ("phan nuoc", "气垫", "MP"), ("phan phu", "散粉", "MP"), ("phan ma", "腮红", "MP"), ("kem nen", "粉底液", "MP"),
+    ("tao khoi", "修容盘", "MP"), ("bat sang", "高光", "MP"), ("mascara", "睫毛膏", "MP"), ("ke mat", "眼线", "MP"),
+    ("chi ke may", "眉笔", "MP"), ("nuoc hoa", "香水", "MP"), ("duong the", "身体乳", "MP"), ("kem body", "身体乳", "MP"),
+    ("sua tam", "沐浴露", "MP"), ("dau goi", "洗发水", "MP"), ("dau xa", "护发素", "MP"), ("u toc", "发膜", "MP"),
+    ("duong toc", "护发", "MP"), ("may say toc", "吹风机", "MP"), ("may uon toc", "卷发棒", "MP"),
+    ("may duoi toc", "直发夹", "MP"), ("kem danh rang", "牙膏", "MP"), ("ban chai danh rang", "牙刷", "MP"),
+    ("ban chai dien", "电动牙刷", "MP"), ("nuoc suc mieng", "漱口水", "MP"), ("lan khu mui", "止汗露", "MP"),
+    ("xit khu mui co the", "止汗喷雾", "MP"), ("dao cao", "剃须刀", "MP"), ("may cao rau", "剃须刀", "MP"),
+    ("tay long", "脱毛", "MP"), ("bang ve sinh", "卫生巾", "MP"), ("dung dich ve sinh", "私处护理", "MP"),
+    ("khan lau mat", "洗脸巾", "MP"), ("khan mat", "洗脸巾", "MP"), ("khan uot", "湿巾", "MP"),
+    ("xit khoang", "喷雾", "MP"), ("xit duong", "保湿喷雾", "MP"), ("may rua mat", "洗脸仪", "MP"),
+    ("may xong mat", "蒸脸器", "MP"), ("kem mat", "眼霜", "MP"), ("retinol", "视黄醇", "MP"),
+    ("vitamin c", "维C精华", "MP"), ("lam trang", "美白", "MP"), ("cap am", "补水", "MP"),
+    ("tam be", "宝宝洗澡", "MP"), ("ngam chan", "泡脚", "MP"), ("may massage", "按摩仪", "MP"), ("sung massage", "筋膜枪", "MP"), ("my pham", "好物分享", "MP"),
+    ("skincare", "护肤", "MP"), ("cham soc da", "护肤", "MP"),
+    # ---- TN: thời trang nữ
+    ("ao khoac", "外套", "TN"), ("ao phao", "羽绒服", "TN"), ("ao len", "毛衣", "TN"), ("cardigan", "开衫", "TN"),
+    ("ao thun", "T恤", "TN"), ("ao so mi", "衬衫", "TN"), ("ao kieu", "上衣", "TN"), ("ao ni", "卫衣", "TN"),
+    ("sweater", "卫衣", "TN"), ("hoodie", "卫衣", "TN"), ("ao gile", "马甲", "TN"), ("ao giu nhiet", "保暖内衣", "TN"),
+    ("ao croptop", "短上衣", "TN"), ("ao 2 day", "吊带", "TN"), ("blazer", "西装外套", "TN"),
+    ("vay dam", "连衣裙", "TN"), ("dam nu", "连衣裙", "TN"), ("dam xoe", "连衣裙", "TN"), ("dam suong", "连衣裙", "TN"),
+    ("dam body", "包臀裙", "TN"), ("dam maxi", "长裙", "TN"), ("dam gam", "新中式连衣裙", "TN"),
+    ("dam du tiec", "礼服裙", "TN"), ("dam cong so", "通勤连衣裙", "TN"), ("chan vay", "半身裙", "TN"),
+    ("vay nu", "半身裙", "TN"), ("quan jean", "牛仔裤", "TN"), ("quan bo", "牛仔裤", "TN"), ("quan tay", "西裤", "TN"),
+    ("quan ong rong", "阔腿裤", "TN"), ("quan ong suong", "直筒裤", "TN"), ("quan legging", "打底裤", "TN"),
+    ("set do", "套装", "TN"), ("set bo", "套装", "TN"), ("do bo", "家居服", "TN"), ("bo do", "套装", "TN"),
+    ("ao dai", "新中式穿搭", "TN"), ("tui xach", "包包", "TN"), ("tui deo cheo", "斜挎包", "TN"), ("vi nu", "钱包", "TN"),
+    ("kep toc", "发夹", "TN"), ("buoc toc", "发圈", "TN"), ("mu non", "帽子", "TN"), ("mu beret", "贝雷帽", "TN"),
+    ("mu len", "毛线帽", "TN"), ("khan choang", "围巾", "TN"), ("giay nu", "女鞋", "TN"), ("bot nu", "靴子", "TN"),
+    ("boot", "靴子", "TN"), ("sandal", "凉鞋", "TN"), ("dep nu", "拖鞋", "TN"), ("giay the thao", "运动鞋", "TN"),
+    ("do lot", "内衣", "TN"), ("ao nguc", "文胸", "TN"), ("quan lot", "内裤", "TN"), ("tat nu", "袜子", "TN"),
+    ("doi tat", "袜子", "TN"), ("vo co", "袜子", "TN"), ("thoi trang", "穿搭", "TN"), ("trang suc", "饰品", "TN"),
+    ("bong tai", "耳环", "TN"), ("vong tay", "手链", "TN"), ("day chuyen", "项链", "TN"),
+    # ---- TE: thời trang trẻ em (quần áo, giày dép, phụ kiện cho bé)
+    ("quan ao tre em", "童装", "TE"), ("quan ao cho be", "童装", "TE"), ("do cho be", "童装", "TE"),
+    ("set be gai", "女童套装", "TE"), ("set be trai", "男童套装", "TE"), ("be gai", "女童穿搭", "TE"),
+    ("be trai", "男童穿搭", "TE"), ("vay be gai", "女童连衣裙", "TE"), ("dam be gai", "女童连衣裙", "TE"),
+    ("ao dai cho be", "宝宝新年服", "TE"), ("ao dai be", "宝宝新年服", "TE"), ("bodysuit", "婴儿连体衣", "TE"),
+    ("quan ao so sinh", "婴儿衣服", "TE"), ("do so sinh", "婴儿衣服", "TE"), ("giay tre em", "童鞋", "TE"),
+    ("giay cho be", "童鞋", "TE"), ("dep cho be", "童鞋", "TE"), ("mu cho be", "儿童帽子", "TE"),
+    ("tat tre em", "儿童袜子", "TE"), ("do bo cho be", "儿童家居服", "TE"), ("me va be", "亲子装", "TE"),
+    ("me be", "亲子装", "TE"), ("ao khoac cho be", "儿童外套", "TE"), ("kids", "童装", "TE"),
+    # ---- TT: trang trí & dọn dẹp nhà cửa dịp Tết
+    ("den led", "LED灯串", "TT"), ("day den", "灯串", "TT"), ("den nhay", "灯串", "TT"), ("den long", "灯笼", "TT"),
+    ("cau doi", "春联", "TT"), ("lixi", "红包", "TT"), ("li xi", "红包", "TT"), ("bao li xi", "红包", "TT"),
+    ("hoa dao", "桃花", "TT"), ("hoa mai", "迎春花", "TT"), ("canh dao", "桃花枝", "TT"), ("hoa gia", "仿真花", "TT"),
+    ("cay quat", "金桔", "TT"), ("tranh tet", "新年挂画", "TT"), ("phao gia", "鞭炮挂饰", "TT"),
+    ("day treo", "挂饰", "TT"), ("decor tet", "新年布置", "TT"), ("trang tri tet", "新年装饰", "TT"),
+    ("trang tri", "装饰", "TT"), ("khay mut", "果盘", "TT"), ("hop mut", "糖果盒", "TT"), ("lich tet", "新年日历", "TT"),
+    ("lich treo", "挂历", "TT"), ("lich 202", "日历", "TT"), ("nhang than tai", "财神香", "TT"), (" nhang ", "香", "TT"),
+    ("lau ban tho", "擦拭", "TT"), ("tui dung rac", "垃圾袋", "TT"), ("dung rac", "垃圾袋", "TT"),
+    ("cay lau nha", "拖把", "TT"), ("choi lau", "拖把", "TT"), ("lau nha", "拖把", "TT"), ("lau kinh", "擦玻璃神器", "TT"),
+    ("may hut bui", "吸尘器", "TT"), ("hut bui", "吸尘器", "TT"), ("robot hut", "扫地机器人", "TT"),
+    ("nuoc lau san", "地板清洁剂", "TT"), ("chai xit", "清洁喷雾", "TT"), ("tay rua", "清洁剂", "TT"),
+    ("tay dau mo", "去油污", "TT"), ("tay can", "除水垢", "TT"), ("tay kinh", "擦玻璃神器", "TT"),
+    ("ve sinh may giat", "洗衣机清洁", "TT"), ("tay bon cau", "马桶清洁", "TT"), ("ban chai", "清洁刷", "TT"),
+    ("khan lau", "抹布", "TT"), ("gang tay", "清洁手套", "TT"), ("giay lau", "懒人抹布", "TT"),
+    ("ke de do", "收纳架", "TT"), ("hop dung", "收纳盒", "TT"), ("tu vai", "收纳柜", "TT"),
+    ("moc dan tuong", "挂钩", "TT"), ("tui hut chan khong", "真空压缩袋", "TT"), ("sap thom", "香薰", "TT"),
+    ("tinh dau", "香薰", "TT"), ("khu mui", "除味", "TT"), ("chong nam moc", "除霉", "TT"), ("may hut am", "除湿", "TT"),
+    ("cay lan bui", "粘毛器", "TT"), ("thung rac", "垃圾桶", "TT"), ("tui rac", "垃圾袋", "TT"), ("cay phui", "晾衣架", "TT"),
+    ("don nha", "大扫除", "TT"), ("don dep", "大扫除", "TT"), ("ve sinh nha", "大扫除", "TT"),
 ]
 
-# từ khóa đuôi theo ngách: ưu tiên video test / review / trước-sau / biến hình
+# từ khóa đuôi theo ngách: ưu tiên video test / review / trước-sau / phối đồ
 DUOI = {
-    "DN": ["测评", "大扫除", "清洁前后对比"],
-    "DD": ["测评", "前后对比", "好物推荐"],
-    "GD": ["居家", "效果", "测评"],
-    "TT": ["布置", "改造", "氛围感"],
-    "EB": ["宝宝", "测评", "萌娃"],
+    "GD": ["测评", "厨房好物", "好用"],
+    "MP": ["测评", "前后对比", "好物推荐"],
+    "TN": ["穿搭", "显瘦", "搭配"],
+    "TE": ["萌娃", "童装穿搭", "宝宝"],
+    "TT": ["布置", "大扫除", "前后对比"],
 }
 CHUNG = {
-    "DN": ["清洁神器", "大扫除好物"],
-    "DD": ["护肤好物", "春节护肤"],
-    "GD": ["居家瘦身", "瘦腰"],
-    "TT": ["新年布置", "春节装饰"],
-    "EB": ["宝宝辅食", "萌娃日常"],
+    "GD": ["厨房好物", "家居好物"],
+    "MP": ["护肤好物", "好物分享"],
+    "TN": ["女装穿搭", "秋冬穿搭"],
+    "TE": ["萌娃穿搭", "人类幼崽"],
+    "TT": ["新年布置", "大扫除"],
 }
 
-
 # cụm chung chung: chỉ dùng khi không có cụm nào cụ thể hơn
-CHUNG_CHUNG = {"trang tri tet", "decor tet", "lam trang", "cap am", "eo thon", "dung cu tap", "hoa gia",
-               "em be", "so sinh", "cho be", "noi cho be"}
+CHUNG_CHUNG = {"trang tri tet", "trang tri", "decor tet", "lam trang", "cap am", "hoa gia", "nha bep", "do dung bep",
+               "duong da", "duong am", "my pham", "skincare", "cham soc da", "thoi trang", "set do", "bo do", "kids",
+               "don nha", "don dep", "ve sinh nha", "gia vi"}
+
+# Có các cụm này thì không xếp vào ngách nào (tránh "sạc dự phòng có đèn led" thành Trang trí Tết)
+KHONG_NGACH = ("sac du phong", "pin du phong", "nang luong mat troi", "loa bluetooth", "cu sac", "coc sac",
+               "op lung", "tai nghe", "gay chup anh", "gay selfie", "gia do dien thoai", "hat dinh duong")
+
+# dấu hiệu hàng cho trẻ em: thời trang có dấu hiệu này chuyển sang TE
+DAU_HIEU_TRE_EM = ("cho be ", "be gai", "be trai", "tre em", "so sinh", "baby ", "kids", "em be", " be 1", " be 2")
+
+# Hàng tiêu dùng hết phải mua lại (tái mua) -> luôn ưu tiên
+TAI_MUA = ("nuoc giat", "nuoc xa", "vien giat", "nuoc rua chen", "nuoc rua bat", "nuoc lau san", "tay rua",
+           "tay can", "tay dau mo", "tay bon cau", "tay kinh", "khu mui", "tui rac", "mang boc", "giay lau",
+           "khan giay", "khan uot", "khan lau mat", "khan mat", "bong tay trang", "gia vi", "nuoc mam", "mam nem",
+           "mam tom", "nuoc cham", "muoi tom", "muoi ot", "muoi hong", "muoi tieu", "hat nem", "dau an",
+           "sua tam", "dau goi", "dau xa", "u toc", "kem danh rang", "nuoc suc mieng", "serum", "kem duong",
+           "kem chong nang", "toner", "nuoc hoa hong", "sua rua mat", "tay trang", "mat na", "son moi", "son kem",
+           "son tint", "son duong", "lipstick", "phan nuoc", "phan phu", "tao khoi", "bat sang", "mascara", "kem nen",
+           "xit khoang", "xit duong", "duong the", "kem body", "tay te bao chet", "tay da chet", "bang ve sinh",
+           "dung dich ve sinh", "ta dan", "bim ", "doi tat", "tat nam", "tat nu", "vo co", "tinh dau", " nhang ",
+           "nhang than tai", "dung rac", "lau ban tho",
+           "sap thom", "lan khu mui", "dao cao")
+
+
+def la_tai_mua(ten: str) -> bool:
+    s = bo_dau(ten).lower() + " "
+    return any(k in s for k in TAI_MUA)
 
 
 def nhan_ngach(ten: str) -> str | None:
     s = bo_dau(ten).lower()
+    if any(k in s for k in KHONG_NGACH):
+        return None
+    s = f" {s} "
     diem: dict[str, int] = {}
     for vn, _, ng in TU_DIEN:
         if vn in s:
-            diem[ng] = diem.get(ng, 0) + len(vn)
-    return max(diem, key=diem.get) if diem else None
+            diem[ng] = diem.get(ng, 0) + len(vn) * (1 if vn in CHUNG_CHUNG else 2)
+    if not diem:
+        return None
+    ngach = max(diem, key=diem.get)
+    tre_em = any(k in s for k in DAU_HIEU_TRE_EM)
+    if ngach == "TN" and tre_em:
+        return "TE"
+    if ngach == "TN" and " nam " in s.replace("viet nam", "") and " nu " not in s:
+        return None            # thời trang nam: không thuộc ngách nào
+    return ngach
 
 
 def sinh_tu_khoa(ten: str, ngach: str, toi_da: int = 4) -> list[str]:

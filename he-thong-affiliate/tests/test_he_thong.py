@@ -35,25 +35,27 @@ def test_phan_tram(vao, ra):
 
 
 def test_sub_id_va_link():
-    sub = shopee.tao_sub_id("reup", "dn", "1")
-    assert sub == "REUP_DN_01"
+    sub = shopee.tao_sub_id("reup", "tt", "1")
+    assert sub == "REUP_TT_01"
     link = shopee.tao_link("https://shopee.vn/Cay-lau-nha-i.123.456?sp_atk=abc", "17300000000", sub)
-    assert "sub_id=REUP_DN_01" in link and "sp_atk" not in link and "affiliate_id=17300000000" in link
+    assert "sub_id=REUP_TT_01" in link and "sp_atk" not in link and "affiliate_id=17300000000" in link
     assert shopee.link_hop_le(link, sub)
     assert shopee.ma_sp_tu_link("https://shopee.vn/Cay-lau-nha-i.123.456") == "123_456"
 
 
 def test_ngach_va_tu_khoa():
-    assert nhan_ngach("Cây lau nhà 360 độ thông minh tự vắt") == "DN"
-    assert nhan_ngach("Serum vitamin C dưỡng trắng da") == "DD"
-    assert nhan_ngach("Dây kháng lực tập mông") == "GD"
+    assert nhan_ngach("Cây lau nhà 360 độ thông minh tự vắt") == "TT"
+    assert nhan_ngach("Serum vitamin C dưỡng trắng da") == "MP"
+    assert nhan_ngach("Nồi chiên không dầu 5L chống dính") == "GD"
+    assert nhan_ngach("Áo khoác phao nữ dáng ngắn") == "TN" and nhan_ngach("Set đồ bộ cho bé gái 8-20kg") == "TE"
+    assert nhan_ngach("Áo giữ nhiệt nam cổ cao") is None and nhan_ngach("Sạc dự phòng có đèn led") is None
     assert nhan_ngach("Dây đèn led trang trí Tết nháy 7 màu") == "TT"
-    tk = sinh_tu_khoa("Cây lau nhà 360 độ", "DN")
-    assert tk[0] == "拖把" and any("测评" in k for k in tk)
+    tk = sinh_tu_khoa("Cây lau nhà 360 độ", "TT")
+    assert tk[0] == "拖把" and any("大扫除" in k for k in tk)
 
 
 def test_caption_khong_co_link():
-    for ng in ("DN", "DD", "GD", "TT"):
+    for ng in ("GD", "MP", "TN", "TE", "TT", "DN", "EB"):   # mã cũ vẫn dùng được
         assert caption_hop_le(tao_noi_dung("abc", ng, "x")["Caption"])
     assert not caption_hop_le("mua ngay https://s.shopee.vn/abc")
 
@@ -83,8 +85,8 @@ def moi_truong(tmp_path, monkeypatch):
     kho = KhoCucBo(tmp_path / "sheet")
     kho.khoi_tao()
     kho.them("TRANG", [
-        {"Mã trang": "01", "Tên trang": "Nhà Sạch", "Page ID": "111", "Luồng": "REUP", "Ngách": "DN", "Số video/ngày": 4},
-        {"Mã trang": "02", "Tên trang": "Da Xinh", "Page ID": "222", "Luồng": "REUP", "Ngách": "DD", "Số video/ngày": 3},
+        {"Mã trang": "01", "Tên trang": "Nhà Sạch", "Page ID": "111", "Luồng": "REUP", "Ngách": "TT", "Số video/ngày": 4},
+        {"Mã trang": "02", "Tên trang": "Da Xinh", "Page ID": "222", "Luồng": "REUP", "Ngách": "MP", "Số video/ngày": 3},
     ])
     # file Excel kiểu Shopee
     Path(cfg["shopee"]["thu_muc_nhap"]).mkdir(parents=True)
@@ -115,23 +117,23 @@ def test_luong_day_du(moi_truong):
 
     shopee.nhap_san_pham(kho, cfg, bc.nk)
     sp = {s["Mã SP"]: s for s in kho.doc("SAN_PHAM")}
-    assert sp["1_11"]["Trạng thái"] == "ĐANG DÙNG" and sp["1_11"]["Ngách"] == "DN"
+    assert sp["1_11"]["Trạng thái"] == "ĐANG DÙNG" and sp["1_11"]["Ngách"] == "TT"
     assert "1_13" not in sp and "1_14" not in sp          # bị loại -> không đưa lên Sheet
     assert sp["1_11"]["Từ khóa Rednote"].startswith("拖把")
 
     assert quy_trinh.len_lich(bc, hom_nay) == 7
     assert quy_trinh.len_lich(bc, hom_nay) == 0          # chạy lại không tạo trùng
     hang = kho.doc("HANG_DOI")
-    assert {h["Sub_ID"] for h in hang} == {"REUP_DN_01", "REUP_DD_02"}
+    assert {h["Sub_ID"] for h in hang} == {"REUP_TT_01", "REUP_MP_02"}
     assert all("sub_id=" + h["Sub_ID"] in h["Link Sub_ID"] for h in hang)
 
-    # giả lập video nguồn đã tải cho 1 sản phẩm DN và 1 sản phẩm DD
+    # giả lập video nguồn đã tải cho 1 sản phẩm TT và 1 sản phẩm MP
     f1, f2 = tmp / "v1.mp4", tmp / "v2.mp4"
     _video_mau(f1)
     _video_mau(f2)
     kho.them("VIDEO_NGUON", [
-        {"Mã video": "a" * 24, "Mã SP": "1_11", "Ngách": "DN", "File gốc": str(f1), "Trạng thái": VID_MOI, "Từ khóa": "拖把"},
-        {"Mã video": "b" * 24, "Mã SP": "1_15", "Ngách": "DD", "File gốc": str(f2), "Trạng thái": VID_MOI, "Từ khóa": "面膜"},
+        {"Mã video": "a" * 24, "Mã SP": "1_11", "Ngách": "TT", "File gốc": str(f1), "Trạng thái": VID_MOI, "Từ khóa": "拖把"},
+        {"Mã video": "b" * 24, "Mã SP": "1_15", "Ngách": "MP", "File gốc": str(f2), "Trạng thái": VID_MOI, "Từ khóa": "面膜"},
     ])
     assert quy_trinh.gan_video(bc, hom_nay) == 2
     assert quy_trinh.dung_cac_video(bc, hom_nay) == 2
@@ -155,10 +157,10 @@ def test_bao_cao_va_sang_loc(moi_truong):
     gio = (datetime.now() - timedelta(hours=3)).strftime("%Y-%m-%d %H:%M")
     hang = []
     for i in range(6):
-        hang.append({"Mã bài": f"x{i}", "Ngày": hom_nay.isoformat(), "Mã trang": "01", "Sub_ID": "REUP_DN_01",
+        hang.append({"Mã bài": f"x{i}", "Ngày": hom_nay.isoformat(), "Mã trang": "01", "Sub_ID": "REUP_TT_01",
                      "Sản phẩm": "Cây lau nhà", "Giá": 189000, "Tổng HH %": 13, "Trạng thái": TT_DA_DANG,
                      "Giờ đăng thực": gio, "View": "1,5K", "Trạng thái link": "CHỜ LÊN XU HƯỚNG"})
-        hang.append({"Mã bài": f"y{i}", "Ngày": hom_nay.isoformat(), "Mã trang": "02", "Sub_ID": "REUP_DD_02",
+        hang.append({"Mã bài": f"y{i}", "Ngày": hom_nay.isoformat(), "Mã trang": "02", "Sub_ID": "REUP_MP_02",
                      "Sản phẩm": "Mặt nạ", "Giá": 159000, "Tổng HH %": 12, "Trạng thái": TT_DA_DANG,
                      "Giờ đăng thực": gio, "View": "40"})
     kho.them("HANG_DOI", hang)
@@ -173,26 +175,30 @@ def test_bao_cao_va_sang_loc(moi_truong):
     d.mkdir(parents=True)
     (d / "don_hang.csv").write_text(
         "ID đơn hàng,Thời gian đặt hàng,Sub_id1,Giá trị đơn hàng(₫),Hoa hồng ròng tiếp thị liên kết(₫)\n"
-        f"A1,{hom_nay} 10:00:00,REUP_DN_01----,189000,24570\n"
-        f"A1,{hom_nay} 10:00:00,REUP_DN_01----,50000,6500\n"
-        f"A2,{hom_nay} 12:00:00,REUP_DD_02----,159000,19080\n", encoding="utf-8")
+        f"A1,{hom_nay} 10:00:00,REUP_TT_01----,189000,24570\n"
+        f"A1,{hom_nay} 10:00:00,REUP_TT_01----,50000,6500\n"
+        f"A2,{hom_nay} 12:00:00,REUP_MP_02----,159000,19080\n", encoding="utf-8")
     assert bao_cao.nhap_bao_cao_shopee(kho, cfg, bc.nk) == 2
     hq = {r["Sub_ID"]: r for r in kho.doc("HIEU_QUA_SUBID")}
-    assert hq["REUP_DN_01"]["Đơn"] == "1" and hq["REUP_DN_01"]["Hoa hồng"] == "31070"
+    assert hq["REUP_TT_01"]["Đơn"] == "1" and hq["REUP_TT_01"]["Hoa hồng"] == "31070"
 
     noi_dung, dong = bao_cao.tong_hop(kho, cfg, hom_nay, [], ghi, {})
-    assert "Đã đăng: 12/12" in noi_dung and "REUP_DN_01" in noi_dung and dong["Hoa hồng ngày"] == 31070 + 19080
+    assert "Đã đăng: 12/12" in noi_dung and "REUP_TT_01" in noi_dung and dong["Hoa hồng ngày"] == 31070 + 19080
     print(noi_dung)
 
 
-def test_ngach_em_be():
+def test_ngach_moi_va_tai_mua():
     from aff.noi_dung import MAU
-    assert nhan_ngach("Bát ăn dặm silicon cho bé có đế hút") == "EB"
-    assert sinh_tu_khoa("Bát ăn dặm silicon cho bé", "EB")[0] == "辅食碗"
-    assert sinh_tu_khoa("Quà cho bé", "EB")[0] == "宝宝"  # chỉ có cụm chung chung
-    nd = tao_noi_dung("bát ăn dặm", "EB", "x")
-    assert "bát ăn dặm" in nd["Lời bình"] and caption_hop_le(nd["Caption"]) and "#mevabe" in nd["Caption"]
-    assert set(MAU) == {"DN", "DD", "GD", "TT", "EB"}
+    from aff.tu_khoa import chuan_ngach, la_tai_mua
+    assert nhan_ngach("Bát ăn dặm silicon cho bé có đế hút") == "GD"
+    assert sinh_tu_khoa("Bát ăn dặm silicon cho bé", "GD")[0] == "辅食碗"
+    assert sinh_tu_khoa("Quà Tết", "TE")[0] == "萌娃穿搭"          # không có cụm nào -> từ khóa chung của ngách
+    nd = tao_noi_dung("set đồ bé gái", "TE", "x")
+    assert "set đồ bé gái" in nd["Lời bình"] and caption_hop_le(nd["Caption"]) and "#thoitrangtreem" in nd["Caption"]
+    assert {"GD", "MP", "TN", "TE", "TT"} <= set(MAU)
+    assert chuan_ngach("dn") == "TT" and chuan_ngach("DD") == "MP" and chuan_ngach("EB") == "TE"
+    assert la_tai_mua("Nước giặt xả TopGia túi 2L") and la_tai_mua("Muối tôm Tây Ninh")
+    assert not la_tai_mua("Áo dài Nhã An tay loe") and not la_tai_mua("Gậy chụp ảnh phân loại màu")
 
 
 def test_link_hang_loat(moi_truong, monkeypatch):
@@ -205,7 +211,7 @@ def test_link_hang_loat(moi_truong, monkeypatch):
     quy_trinh.len_lich(bc, date.today())
     f = lh.xuat_file(kho, bc.nk)
     hang_xuat = list(_csv.DictReader(f.open(encoding="utf-8-sig")))
-    assert {r["Sub_id1"] for r in hang_xuat} == {"REUP_DN_01", "REUP_DD_02"} and len(hang_xuat) == 3
+    assert {r["Sub_id1"] for r in hang_xuat} == {"REUP_TT_01", "REUP_MP_02"} and len(hang_xuat) == 3
 
     # (a) file kết quả có cột link gốc + sub_id
     lh.THU_MUC_KQ.mkdir(parents=True)
@@ -227,7 +233,7 @@ def test_link_hang_loat(moi_truong, monkeypatch):
     assert all(h["Link Sub_ID"] in h["Bình luận link"] for h in hang)
     assert all(shopee.link_hop_le(h["Link Sub_ID"], h["Sub_ID"]) for h in hang)
     assert lh.xuat_file(kho, bc.nk) is None  # đủ link rồi, không cần xuất nữa
-    assert not shopee.link_hop_le("https://evil.example/s.shopee.vn/x", "REUP_DN_01")
+    assert not shopee.link_hop_le("https://evil.example/s.shopee.vn/x", "REUP_TT_01")
 
 
 class _APIGia:
@@ -254,15 +260,15 @@ def test_shopee_api(moi_truong):
     cfg, kho, bc, tmp = moi_truong
     assert shopee_api.chu_ky("123", 1700000000, '{"query":"x"}', "abc") == __import__("hashlib").sha256(
         b'1231700000000{"query":"x"}abc').hexdigest()
-    kho.them("TRANG", [{"Mã trang": "03", "Tên trang": "Mẹ Bỉm", "Page ID": "333", "Luồng": "AI", "Ngách": "EB"}])
+    kho.them("TRANG", [{"Mã trang": "03", "Tên trang": "Bếp Nhà Mình", "Page ID": "333", "Luồng": "AI", "Ngách": "GD"}])
     api = _APIGia()
-    cfg["shopee"]["tu_khoa_tim"] = {"EB": ["bát ăn dặm"]}
+    cfg["shopee"]["tu_khoa_tim"] = {"GD": ["bát ăn dặm"]}
     assert shopee_api.tim_theo_ngach(kho, cfg, bc.nk, api=api, ep=True) == 1   # 1 đạt, 1 bị loại
     sp = {s["Mã SP"]: s for s in kho.doc("SAN_PHAM")}
     assert sp["9001"]["Trạng thái"] == "ĐANG DÙNG" and sp["9001"]["Tổng HH %"] == "12.0" and sp["9001"]["HH Xtra %"] == "9.0"
     assert sp["9001"]["Link gốc"] == "https://shopee.vn/product/1/9001" and "9002" not in sp
     assert shopee_api.tao_link_con_thieu(kho, cfg, bc.nk, api=api) == 1
-    assert api.link_da_tao == [("https://shopee.vn/product/1/9001", ("AI_EB_03",))]
+    assert api.link_da_tao == [("https://shopee.vn/product/1/9001", ("AI_GD_03",))]
     assert shopee_api.tao_link_con_thieu(kho, cfg, bc.nk, api=api) == 0      # đã có, không tạo lại
     # GraphQL an toàn với ký tự đặc biệt trong từ khóa
     assert shopee_api._chuoi('bát "ăn" dặm') == '"b\\u00e1t \\"\\u0103n\\" d\\u1eb7m"'
@@ -273,23 +279,23 @@ def test_che_do_chi_video(moi_truong):
     cfg, kho, bc, tmp = moi_truong
     hom_nay = date.today()
     kho.them("TRANG", [{"Mã trang": "03", "Tên trang": "Hành trình làm mẹ", "Page ID": "333", "Luồng": "REUP",
-                        "Ngách": "EB", "Số video/ngày": 3}])
+                        "Ngách": "TE", "Số video/ngày": 3}])
     # chưa nhập sản phẩm nào -> mọi trang đều chạy chế độ chỉ video
     assert quy_trinh.len_lich(bc, hom_nay) == 4 + 3 + 3
     hang = [h for h in kho.doc("HANG_DOI") if h["Mã trang"] == "03"]
-    assert {h["Mã SP"] for h in hang} == {"CHU_DE_EB"} and not any(h["Link Sub_ID"] for h in hang)
+    assert {h["Mã SP"] for h in hang} == {"CHU_DE_TE"} and not any(h["Link Sub_ID"] for h in hang)
     can = {n["Mã SP"]: n for n in quy_trinh.nhu_cau_video(bc, hom_nay)}
-    assert can["CHU_DE_EB"]["tu_khoa"][0] == "萌娃" and can["CHU_DE_EB"]["can"] == 3
+    assert can["CHU_DE_TE"]["tu_khoa"][0] == "萌娃穿搭" and can["CHU_DE_TE"]["can"] == 3
 
     f = tmp / "be.mp4"
     _video_mau(f, 8)
-    kho.them("VIDEO_NGUON", [{"Mã video": "c" * 24, "Mã SP": "CHU_DE_EB", "Ngách": "EB", "File gốc": str(f),
+    kho.them("VIDEO_NGUON", [{"Mã video": "c" * 24, "Mã SP": "CHU_DE_TE", "Ngách": "TE", "File gốc": str(f),
                               "Trạng thái": VID_MOI, "Từ khóa": "萌娃"}])
     assert quy_trinh.gan_video(bc, hom_nay) == 1
     assert quy_trinh.dung_cac_video(bc, hom_nay) == 1
     h = next(h for h in kho.doc("HANG_DOI") if h["File dựng"])
     from aff.noi_dung import MAU
-    assert h["Lời bình"] in MAU["EB"]["loi_binh_chung"] and caption_hop_le(h["Caption"])
+    assert h["Lời bình"] in MAU["TE"]["loi_binh_chung"] and caption_hop_le(h["Caption"])
     kho.sua("HANG_DOI", "Mã bài", {h["Mã bài"]: {"Duyệt đăng": "TRUE"}})
     can_dang = quy_trinh.hang_can_dang(bc, datetime.combine(hom_nay, datetime.strptime("23:00", "%H:%M").time()))
     assert len(can_dang) == 1 and quy_trinh.kiem_tra_truoc_khi_dang(can_dang[0]) == ""   # đăng được khi chưa có link
@@ -316,22 +322,24 @@ def test_file_lay_link_hang_loat(moi_truong, tmp_path):
     assert shopee.nhap_san_pham(kho, cfg, bc.nk) == 3          # giá >= 50k, hoa hồng >= 5%
     sp = {s["Mã SP"]: s for s in kho.doc("SAN_PHAM")}
     lau = sp["11212739_9281905841"]
-    assert lau["Giá"] in (229000, "229000") and float(lau["Tổng HH %"]) == 13.0 and lau["Ngách"] == "DN"
+    assert lau["Giá"] in (229000, "229000") and float(lau["Tổng HH %"]) == 13.0 and lau["Ngách"] == "TT"
     assert int(lau["Đã bán"]) == 2000
     assert "50421059_4919536795" not in sp                    # đạt lọc nhưng không thuộc ngách -> không cho Page
     ngay = kho.doc(shopee.ten_tab_ngay())
-    assert [d["Tên ngắn"][:6] for d in ngay] == ["Bộ Cây", "Nước x", "Bột Ra"]   # DN theo HH/đơn, rồi Khác
+    # thứ tự ngách: Gia dụng (nước xả - tái mua) -> Trang trí & dọn dẹp Tết (cây lau nhà) -> Khác
+    assert [d["Tên ngắn"][:6] for d in ngay] == ["Nước x", "Bộ Cây", "Bột Ra"]
     assert [d["STT"] for d in ngay] == ["1", "2", "3"] and ngay[2]["Ngách"] == "Khác"
-    assert ngay[0]["Link ưu đãi"] == "https://s.shopee.vn/AbCdEf" and ngay[0]["Test live"] == "FALSE"
+    assert ngay[0]["Tái mua"].startswith("♻") and not ngay[1]["Tái mua"]
+    assert ngay[1]["Link ưu đãi"] == "https://s.shopee.vn/AbCdEf" and ngay[1]["Test live"] == "FALSE"
     # nhập lại cùng ngày: không trùng, giữ ô tick người dùng đã đánh
     kho.ghi_lai(shopee.ten_tab_ngay(), shopee.COT_TAB_NGAY,
-                [dict(d, **{"Đã rải link": "TRUE"}) if d["STT"] == "2" else d for d in ngay])
+                [dict(d, **{"Đã rải link": "TRUE"}) if d["STT"] == "1" else d for d in ngay])
     (thu_muc / "lan2.csv").write_text(
         "Tên sản phẩm,Giá,Tỉ lệ hoa hồng,Link sản phẩm\n"
         "Cây lau kính 2 mặt,\"150,0k\",20%,https://shopee.vn/product/1/777\n", encoding="utf-8-sig")
     shopee.nhap_san_pham(kho, cfg, bc.nk)
     ngay = kho.doc(shopee.ten_tab_ngay())
-    assert len(ngay) == 4 and ngay[0]["Mã SP"] == "1_777"
+    assert len(ngay) == 4 and [d["Mã SP"] for d in ngay][1:3] == ["11212739_9281905841", "1_777"]
     assert next(d for d in ngay if d["Tên ngắn"].startswith("Nước x"))["Đã rải link"] == "TRUE"
     f = sorted((shopee.DU_LIEU / "loc_san_pham").glob("LOC_*.xlsx"))[0]
     wb = openpyxl.load_workbook(f)

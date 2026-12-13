@@ -56,9 +56,9 @@ Các mục bên dưới mô tả cùng các bước đó nhưng làm bằng dòn
    - tên nhóm Zalo;
    - ngày bắt đầu chạy thật.
 6. **Tạo các tab trên Sheet**: `python run.py khoi-tao`. Sau đó điền tay 2 tab:
-   - **TRANG**: điền đủ 5 trang. Mỗi trang cần *Tên trang*, *Page ID* và *Ngách* (DN, DD, GD hoặc TT). *Luồng* để `REUP`.
+   - **TRANG**: điền đủ 5 trang. Mỗi trang cần *Tên trang*, *Page ID* và *Ngách*: GD (gia dụng & đồ bếp), MP (mỹ phẩm & chăm sóc cá nhân), TN (thời trang nữ), TE (thời trang trẻ em) hoặc TT (trang trí & dọn dẹp Tết). Mã cũ DN/DD/EB vẫn dùng được, tự quy đổi thành TT/MP/TE. *Luồng* để `REUP`.
      - Page ID lấy ở: Trang → Giới thiệu → *Minh bạch về Trang*, hoặc số `asset_id=` trên link Meta Business Suite.
-     - Cột `Sub_ID` hệ thống tự điền, ví dụ `REUP_DN_01`.
+     - Cột `Sub_ID` hệ thống tự điền, ví dụ `REUP_GD_01`.
    - **NGUON_THEO_DOI**: dán link trang cá nhân Rednote của các tài khoản bạn đã follow, ghi *Ngách*, tick ô *Bật*.
 7. **Đăng nhập 1 lần**: chạy `python run.py dang-nhap`. Lệnh này mở Cốc Cốc như bình thường, dùng hồ sơ riêng của công cụ, với 2 tab Facebook và Rednote.
    - Muốn nhận báo cáo qua Zalo thì chạy thêm `python run.py dang-nhap --trang zalo`.
@@ -73,7 +73,7 @@ Các mục bên dưới mô tả cùng các bước đó nhưng làm bằng dòn
 ## 1b. Chế độ chỉ video (khi chưa có sản phẩm)
 
 Ngách nào chưa có sản phẩm thì hệ thống **vẫn tìm video, dựng và đăng Page bình thường**:
-- Tìm video Rednote theo từ khóa chủ đề của ngách, cấu hình ở `rednote.tu_khoa_ngach`. Ví dụ Mẹ & bé: 萌娃 (em bé dễ thương), 宝宝辅食 (ăn dặm), 人类幼崽, 宝宝日常. Video từ các tài khoản trong tab NGUON_THEO_DOI cùng ngách cũng được dùng.
+- Tìm video Rednote theo từ khóa chủ đề của ngách, cấu hình ở `rednote.tu_khoa_ngach`. Ví dụ Thời trang trẻ em: 萌娃穿搭 (bé mặc đẹp), 童装 (đồ trẻ em), 人类幼崽 (em bé dễ thương). Video từ các tài khoản trong tab NGUON_THEO_DOI cùng ngách cũng được dùng.
 - Lời bình không nhắc tới sản phẩm. Caption vẫn có hashtag ngách.
 - Bài đăng chưa có link. Khi một video lên xu hướng, bạn có thể dán link vào cột *Link Sub_ID* rồi tick *Duyệt gắn link*.
 - Khi có sản phẩm (từ API hoặc file), các suất đăng mới sẽ tự gắn sản phẩm và link.
@@ -131,10 +131,12 @@ Công cụ **không bao giờ đăng nhập hay tự thao tác trên web Shopee*
    - **Không cần mở file, không cần copy.** Công cụ đọc thẳng file CSV đó (cột Giá dạng `89,0k`, Tỉ lệ hoa hồng, Doanh thu, Link sản phẩm).
    - Công cụ tự lọc: **giá từ 50k, hoa hồng từ 5%** (đổi ở tab Cài đặt lần đầu → ô *Lọc sản phẩm*). Chỉ sản phẩm ĐẠT mới được đưa lên Google Sheet.
    - **Mỗi ngày 1 tab `SP_<ngày-tháng-năm>`**, luôn nằm đầu tiên trên Sheet. Nhập nhiều file trong ngày thì gộp vào cùng tab, không trùng.
-   - Bố cục tab ngày, xếp theo ngách rồi tiền hoa hồng/đơn từ cao xuống thấp:
-     `STT | Ngách | Tên ngắn | Giá | HH % | HH/đơn | Link ưu đãi | ☐ Test live | ☐ Test video | ☐ Đã rải link | Ghi chú | ...chi tiết`
+   - Bố cục tab ngày, xếp theo ngách → hàng tái mua trước → hoa hồng/đơn × độ bán chạy:
+     `STT | Ngách | Tên ngắn | Tái mua | Giá | HH % | HH/đơn | Link ưu đãi | ☐ Test live | ☐ Test video | ☐ Đã rải link | Ghi chú | ...chi tiết`
      Cột **Link ưu đãi** để copy đi rải. Ba ô tick để đánh dấu đã dùng; nhập thêm file thì các ô tick và ghi chú vẫn được giữ.
      Có sẵn bộ lọc ở dòng tiêu đề (lọc theo ngách, lọc các SP chưa tick…).
+   - **5 ngách, theo thứ tự trên tab:** Gia dụng & đồ bếp → Mỹ phẩm & chăm sóc cá nhân → Thời trang nữ → Thời trang trẻ em → Trang trí & dọn dẹp Tết → Khác. Mỗi ngách một màu nền.
+   - **Ưu tiên hàng tái mua** (dùng hết phải mua lại: nước giặt, gia vị, sữa tắm, mỹ phẩm…): cột *Tái mua* ghi ♻, luôn đứng đầu mỗi ngách, và được cộng điểm khi chọn sản phẩm cho Page.
    - Sản phẩm đạt lọc nhưng không thuộc ngách nào ghi Ngách = *Khác*, cột *Dùng cho Page* bỏ trống: vẫn dùng để live/rải link, nhưng Page không tự đăng.
    - Kết quả lọc được lưu ở `du_lieu\loc_san_pham\LOC_<ngày giờ>.xlsx`, gồm 2 trang **ĐẠT** và **BỊ LOẠI** (có cột lý do). File này tự mở sau khi nhập xong.
    - Nếu mở file CSV gốc bằng Excel mà mọi thứ dồn vào cột A: chọn cột A, vào **Data → Text to Columns → Delimited → Comma → Finish**.

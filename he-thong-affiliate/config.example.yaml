@@ -15,11 +15,11 @@ trinh_duyet:
   an_cua_so: false
 
 ngach:
-  DN: "Dọn nhà"
-  DD: "Dưỡng da"
-  GD: "Giữ dáng"
-  TT: "Trang trí Tết"
-  EB: "Mẹ & bé (em bé dễ thương, ăn dặm)"
+  GD: "Gia dụng & đồ bếp"
+  MP: "Mỹ phẩm & chăm sóc cá nhân"
+  TN: "Thời trang nữ"
+  TE: "Thời trang trẻ em"
+  TT: "Trang trí & dọn dẹp Tết"
 
 shopee:
   affiliate_id: "SUA_AFFILIATE_ID"     # SỬA: ID tiếp thị liên kết (trang affiliate.shopee.vn > Tài khoản)
@@ -38,11 +38,11 @@ shopee:
     secret: ""
     chi_lay_xtra: false                # true = chỉ lấy sản phẩm có Hoa hồng Xtra
   tu_khoa_tim:                         # từ khóa tìm sản phẩm theo từng tệp/ngách (sửa tùy ý)
-    DN: ["cây lau nhà", "dụng cụ vệ sinh nhà cửa", "hộp đựng đồ", "chai xịt tẩy rửa"]
-    DD: ["serum dưỡng da", "kem chống nắng", "mặt nạ dưỡng da", "sữa rửa mặt"]
-    GD: ["dây kháng lực", "thảm tập yoga", "máy massage", "con lăn tập bụng"]
-    TT: ["đèn led trang trí tết", "câu đối tết", "hoa đào giả", "bao lì xì"]
-    EB: ["bát ăn dặm", "ghế ăn dặm", "yếm ăn dặm cho bé", "đồ chơi cho bé"]
+    GD: ["nước giặt", "hộp đựng thực phẩm", "nồi chiên không dầu", "gia vị"]
+    MP: ["sữa tắm", "dầu gội", "serum dưỡng da", "kem chống nắng"]
+    TN: ["áo khoác nữ", "set đồ nữ", "đầm nữ", "quần ống rộng nữ"]
+    TE: ["set đồ bé gái", "đồ bộ cho bé", "áo dài cho bé", "áo khoác cho bé"]
+    TT: ["trang trí tết", "cây lau nhà", "nước lau sàn", "bao lì xì"]
 
 lich_dang:
   ngay_bat_dau: "2026-12-12"           # SỬA nếu cần: ngày bắt đầu chạy thật
@@ -65,11 +65,11 @@ rednote:
   nghi_giua_trang_giay: [4, 10]
   # Chế độ CHỈ VIDEO (khi ngách chưa có sản phẩm): tìm video theo chủ đề của ngách
   tu_khoa_ngach:
-    DN: ["大扫除", "清洁神器", "收纳整理"]
-    DD: ["护肤", "皮肤管理", "护肤好物"]
-    GD: ["居家健身", "瘦腰", "减脂"]
-    TT: ["新年布置", "春节装饰", "过年氛围"]
-    EB: ["萌娃", "宝宝辅食", "人类幼崽", "宝宝日常"]
+    GD: ["厨房好物", "厨房神器", "家居好物"]
+    MP: ["护肤", "护肤好物", "好物分享"]
+    TN: ["穿搭", "女装穿搭", "秋冬穿搭"]
+    TE: ["萌娃穿搭", "童装", "人类幼崽"]
+    TT: ["新年布置", "大扫除", "春节装饰"]
 
 video:
   thu_muc_nhac: "nhac_nen"             # thả nhạc miễn phí (.mp3) vào đây

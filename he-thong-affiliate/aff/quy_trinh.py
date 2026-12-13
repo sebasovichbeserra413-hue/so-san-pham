@@ -15,7 +15,7 @@ from .link_hang_loat import link_cho
 from .noi_dung import caption_hop_le, tao_binh_luan, tao_noi_dung
 from .shopee import chon_san_pham, link_hop_le, tao_link, tao_sub_id, trang_dang_chay
 from .tienich import DU_LIEU, CauDao, KhoaTienTrinh, NhatKy, bay_gio, chuoi_gio, doc_gio, la_dung, nghi, so_luot
-from .tu_khoa import sinh_tu_khoa, tach_tu_khoa
+from .tu_khoa import sinh_tu_khoa, tach_tu_khoa, chuan_ngach
 
 
 class BoiCanh:
@@ -98,7 +98,7 @@ def len_lich(bc: BoiCanh, ngay: date) -> int:
     them, sua_trang, dung_sp, da_chon = [], {}, {}, set()
     for t in trang:
         ma = str(t["Mã trang"]).strip()
-        luong, ngach = str(t.get("Luồng", "")).strip().upper(), str(t.get("Ngách", "")).strip().upper()
+        luong, ngach = str(t.get("Luồng", "")).strip().upper(), chuan_ngach(t.get("Ngách", ""))
         if not trang_duoc_tu_dang(t) or (ds_ngay, ma) in da_co:
             continue
         if luong != "REUP":
@@ -165,7 +165,7 @@ def nhu_cau_video(bc: BoiCanh, ngay: date) -> list[dict]:
             tk = list((bc.cfg["rednote"].get("tu_khoa_ngach") or {}).get(ngach, [])) or sinh_tu_khoa("", ngach)
         else:
             s = sp.get(ma, {})
-            ngach = s.get("Ngách", "")
+            ngach = chuan_ngach(s.get("Ngách", ""))
             tk = tach_tu_khoa(s.get("Từ khóa Rednote")) or sinh_tu_khoa(s.get("Tên sản phẩm", ""), ngach)
         kq.append({"Mã SP": ma, "Ngách": ngach, "tu_khoa": tk, "can": max(0, n - co_san.get(ma, 0))})
     return kq

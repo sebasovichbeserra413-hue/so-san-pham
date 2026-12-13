@@ -77,7 +77,7 @@ class KhoCucBo:
         if not self._f(tab).exists():
             self._ghi(tab, cot, [])
 
-    def ghi_lai(self, tab, cot: list[str], dong: list[dict], o_tick=(), rong=None):
+    def ghi_lai(self, tab, cot: list[str], dong: list[dict], o_tick=(), rong=None, mau_nhom=()):
         """Ghi đè toàn bộ tab theo thứ tự mới (dùng cho tab sản phẩm theo ngày)."""
         self._ghi(tab, cot, dong)
 
@@ -214,8 +214,9 @@ class KhoGoogle:
         self._ws[tab] = ws
         self._td[tab] = list(cot)
 
-    def ghi_lai(self, tab, cot: list[str], dong: list[dict], o_tick=(), rong=None):
-        """Ghi đè toàn bộ tab theo thứ tự mới + ô tick, bộ lọc, độ rộng cột, cố định tiêu đề."""
+    def ghi_lai(self, tab, cot: list[str], dong: list[dict], o_tick=(), rong=None, mau_nhom=()):
+        """Ghi đè toàn bộ tab theo thứ tự mới + ô tick, bộ lọc, độ rộng cột, cố định tiêu đề.
+        mau_nhom: [(dòng đầu, dòng cuối, "RRGGBB")] tô nền 4 cột đầu theo nhóm ngách (dòng tính từ 0 = dòng dữ liệu đầu)."""
         ws = self._bang(tab)
         n = max(len(dong) + 50, 200)
         if ws.row_count < n + 1:
@@ -231,6 +232,23 @@ class KhoGoogle:
               {"updateSheetProperties": {"properties": {"sheetId": ws.id, "gridProperties": {
                   "frozenRowCount": 1, "frozenColumnCount": 3}},
                   "fields": "gridProperties.frozenRowCount,gridProperties.frozenColumnCount"}}]
+        def nen(r0, r1, hex6):
+            return {"repeatCell": {"range": {"sheetId": ws.id, "startRowIndex": r0, "endRowIndex": r1,
+                                             "startColumnIndex": 0, "endColumnIndex": 4},
+                                   "cell": {"userEnteredFormat": {"backgroundColor": {
+                                       "red": int(hex6[0:2], 16) / 255, "green": int(hex6[2:4], 16) / 255,
+                                       "blue": int(hex6[4:6], 16) / 255}}},
+                                   "fields": "userEnteredFormat.backgroundColor"}}
+        yc.append(nen(1, n, "FFFFFF"))
+        for c in ("Giá", "HH/đơn", "Đã bán"):
+            if c in cot:
+                j = cot.index(c)
+                yc.append({"repeatCell": {"range": {"sheetId": ws.id, "startRowIndex": 1, "endRowIndex": n,
+                                                    "startColumnIndex": j, "endColumnIndex": j + 1},
+                                          "cell": {"userEnteredFormat": {"numberFormat": {"type": "NUMBER",
+                                                                                          "pattern": "#,##0"}}},
+                                          "fields": "userEnteredFormat.numberFormat"}})
+        yc += [nen(a + 1, b + 1, m) for a, b, m in mau_nhom]
         for c in o_tick:
             j = cot.index(c)
             yc.append({"setDataValidation": {"range": {"sheetId": ws.id, "startRowIndex": 1, "endRowIndex": n,

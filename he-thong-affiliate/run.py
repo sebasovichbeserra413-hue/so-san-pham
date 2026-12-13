@@ -15,11 +15,11 @@ from aff.kho import mo_kho  # noqa: E402
 from aff.tienich import DU_LIEU, GOC, bay_gio, ngay_ca, tai_cau_hinh  # noqa: E402
 
 TRANG_MAU = [
-    {"Mã trang": "01", "Tên trang": "SỬA: tên trang 1", "Luồng": "REUP", "Ngách": "DN", "Số video/ngày": 4},
-    {"Mã trang": "02", "Tên trang": "SỬA: tên trang 2", "Luồng": "REUP", "Ngách": "DD", "Số video/ngày": 4},
-    {"Mã trang": "03", "Tên trang": "SỬA: tên trang 3", "Luồng": "REUP", "Ngách": "GD", "Số video/ngày": 4},
-    {"Mã trang": "04", "Tên trang": "SỬA: tên trang 4", "Luồng": "REUP", "Ngách": "TT", "Số video/ngày": 4},
-    {"Mã trang": "05", "Tên trang": "SỬA: tên trang 5", "Luồng": "REUP", "Ngách": "DN", "Số video/ngày": 4},
+    {"Mã trang": "01", "Tên trang": "SỬA: tên trang 1", "Luồng": "REUP", "Ngách": "GD", "Số video/ngày": 4},
+    {"Mã trang": "02", "Tên trang": "SỬA: tên trang 2", "Luồng": "REUP", "Ngách": "MP", "Số video/ngày": 4},
+    {"Mã trang": "03", "Tên trang": "SỬA: tên trang 3", "Luồng": "REUP", "Ngách": "TN", "Số video/ngày": 4},
+    {"Mã trang": "04", "Tên trang": "SỬA: tên trang 4", "Luồng": "REUP", "Ngách": "TE", "Số video/ngày": 4},
+    {"Mã trang": "05", "Tên trang": "SỬA: tên trang 5", "Luồng": "REUP", "Ngách": "TT", "Số video/ngày": 4},
 ]
 
 
@@ -137,7 +137,7 @@ def main():
     ap.add_argument("--ngay", help="YYYY-MM-DD (mặc định: hôm nay / ca vừa kết thúc)")
     ap.add_argument("--khong-cho", action="store_true", help="dang-bai: bỏ qua thời gian chờ ngẫu nhiên")
     ap.add_argument("--trang", default="fb,rednote", help="dang-nhap: fb,rednote,zalo (mặc định fb,rednote)")
-    ap.add_argument("--ngach", default="EB", help="thu-nhanh: mã ngách")
+    ap.add_argument("--ngach", default="TE", help="thu-nhanh: mã ngách")
     ap.add_argument("--san-pham", default="", help="thu-nhanh: tên sản phẩm (trống = chỉ video)")
     ap.add_argument("--tu-khoa", default="", help="thu-nhanh: từ khóa Rednote, cách nhau dấu phẩy")
     ap.add_argument("--so", type=int, default=2, help="thu-nhanh: số video")
@@ -166,7 +166,7 @@ def main():
         nguon = Path(a.tham_so or "")
         if not nguon.exists():
             sys.exit("Cách dùng: python run.py dung-thu duong_dan_video.mp4")
-        nd = tao_noi_dung("cây lau nhà 360 độ", "DN", nguon.name)
+        nd = tao_noi_dung("cây lau nhà 360 độ", "TT", nguon.name)
         ra = DU_LIEU / "video_dung" / f"thu_{nguon.stem}.mp4"
         ra.parent.mkdir(parents=True, exist_ok=True)
         print(dung_video.dung(nguon, ra, nd["Tiêu đề video"], nd["Lời bình"], cfg), "->", ra)

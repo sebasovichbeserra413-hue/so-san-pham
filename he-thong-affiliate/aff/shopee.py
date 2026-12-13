@@ -11,7 +11,7 @@ from urllib.parse import quote, urlsplit, urlunsplit
 
 from .kho import TT_TRANG_DUNG
 from .tienich import DU_LIEU, chuan_hoa, duong_dan, phan_tram, so_luot, so_tien
-from .tu_khoa import nhan_ngach, sinh_tu_khoa
+from .tu_khoa import chuan_ngach, la_tai_mua, nhan_ngach, sinh_tu_khoa
 
 # Tên cột hay gặp trong file xuất của Shopee (so khớp không dấu, không phân biệt hoa thường)
 COT = {
@@ -84,8 +84,8 @@ def rut_gon_ten(ten: str, so_tu: int = 6) -> str:
     s = re.sub(r"[\[\(【].*?[\]\)】]", " ", str(ten))            # bỏ [HCM], (tặng kèm...)
     s = re.split(r"\s[-|–]\s|[|,/+]", s)[0]
     s = re.sub(r"\b(chính hãng|hàng chính hãng|freeship|sale|hot|giá rẻ|cao cấp|siêu)\b", " ", s, flags=re.I)
-    tu = s.split()
-    return " ".join(tu[:so_tu]).strip() or str(ten)[:40]
+    tu = s.strip(" -–—_|:.~*").split()
+    return " ".join(tu[:so_tu]).strip(" -–—_|:.") or str(ten)[:40]
 
 
 def tao_sub_id(luong: str, ngach: str, ma_trang) -> str:
@@ -127,7 +127,8 @@ def chuan_hoa_dong(d: dict, cot: dict) -> dict | None:
         "Mã SP": str(lay("ma") or "").strip() or ma_sp_tu_link(link) or chuan_hoa(ten)[:30],
         "Tên sản phẩm": ten,
         "Tên ngắn": str(lay("ten_ngan") or "").strip() or rut_gon_ten(ten),
-        "Ngách": str(lay("ngach") or "").strip().upper() or (nhan_ngach(ten) or ""),
+        "Ngách": chuan_ngach(lay("ngach")) or (nhan_ngach(ten) or ""),
+        "Tái mua": la_tai_mua(ten),
         "Giá": so_tien(lay("gia")) or 0,
         "HH gốc %": hh,
         "HH Xtra %": xtra,
@@ -168,7 +169,8 @@ def danh_gia(sp: dict, cfg: dict) -> tuple[bool, str]:
 def diem(sp: dict) -> float:
     """Ưu tiên tiền hoa hồng/đơn, cộng thêm theo độ bán chạy và mức Xtra."""
     hh_vnd = sp["Giá"] * sp["Tổng HH %"] / 100
-    return round(hh_vnd * (1 + math.log10(1 + sp["Đã bán"]) / 3) * (1 + sp["HH Xtra %"] / 100), 1)
+    he_so_tai_mua = 1.5 if sp.get("Tái mua", la_tai_mua(sp.get("Tên sản phẩm", ""))) else 1.0
+    return round(hh_vnd * (1 + math.log10(1 + sp["Đã bán"]) / 3) * (1 + sp["HH Xtra %"] / 100) * he_so_tai_mua, 1)
 
 
 def nhap_san_pham(kho, cfg, nk) -> int:
@@ -270,11 +272,13 @@ def cap_nhat_san_pham(kho, cfg, nk, moi: dict[str, dict]) -> int:
 
 
 # Bố cục tab theo ngày: cột hay dùng (ngách, tên, link để copy, ô tick) ở bên trái; chi tiết ở bên phải
-COT_TAB_NGAY = ["STT", "Ngách", "Tên ngắn", "Giá", "HH %", "HH/đơn", "Link ưu đãi",
+COT_TAB_NGAY = ["STT", "Ngách", "Tên ngắn", "Tái mua", "Giá", "HH %", "HH/đơn", "Link ưu đãi",
                 "Test live", "Test video", "Đã rải link", "Ghi chú",
                 "Dùng cho Page", "Đã bán", "Tên cửa hàng", "Link sản phẩm", "Tên sản phẩm", "Mã SP", "Giờ nhập"]
 O_TICK_TAB_NGAY = ("Test live", "Test video", "Đã rải link")
-RONG_TAB_NGAY = {"STT": 45, "Ngách": 95, "Tên ngắn": 230, "Giá": 75, "HH %": 55, "HH/đơn": 70,
+# màu nền nhóm ngách theo thứ tự ngách trong cấu hình; màu cuối cho "Khác"
+MAU_NGACH = ["E8F0FE", "FCE8F3", "F3E8FD", "FEF7E0", "E6F4EA", "F1F3F4"]
+RONG_TAB_NGAY = {"STT": 45, "Ngách": 150, "Tên ngắn": 230, "Tái mua": 65, "Giá": 75, "HH %": 55, "HH/đơn": 70,
                  "Link ưu đãi": 230, "Test live": 70, "Test video": 75, "Đã rải link": 80, "Ghi chú": 180,
                  "Dùng cho Page": 95, "Tên sản phẩm": 380, "Link sản phẩm": 260}
 
@@ -289,7 +293,7 @@ def _la_tick(v) -> bool:
 
 def ghi_tab_ngay(kho, cfg, ds: list[dict], ngay: date | None = None) -> str | None:
     """Gộp sản phẩm đạt lọc vào tab của ngày (bỏ trùng, giữ ô tick/ghi chú đã có),
-    xếp theo ngách rồi tiền hoa hồng/đơn giảm dần, đánh STT lại từ 1."""
+    xếp theo ngách → hàng tái mua trước → hoa hồng/đơn × độ bán chạy, đánh STT lại từ 1."""
     if not ds or not cfg["shopee"].get("tab_theo_ngay", True) or not hasattr(kho, "ghi_lai"):
         return None
     from .tienich import bay_gio
@@ -306,18 +310,29 @@ def ghi_tab_ngay(kho, cfg, ds: list[dict], ngay: date | None = None) -> str | No
             continue
         link = sp.get("Link ưu đãi") or (tao_link(sp["Link gốc"], aid, "RAI_LINK") if aid.isdigit() else "")
         dong[ma] = {"Ngách": ten_ngach.get(sp.get("Ngách"), "Khác"), "Tên ngắn": sp.get("Tên ngắn") or sp["Tên sản phẩm"],
+                    "Tái mua": "♻ có" if la_tai_mua(sp["Tên sản phẩm"]) else "",
                     "Giá": sp["Giá"], "HH %": sp["Tổng HH %"], "HH/đơn": sp.get("HH ước tính", ""),
                     "Link ưu đãi": link, "Test live": False, "Test video": False, "Đã rải link": False,
                     "Dùng cho Page": sp["Trạng thái"] != "CHƯA CÓ NGÁCH", "Đã bán": sp["Đã bán"],
                     "Tên cửa hàng": sp.get("Tên cửa hàng", ""), "Link sản phẩm": sp["Link gốc"],
                     "Tên sản phẩm": sp["Tên sản phẩm"], "Mã SP": ma, "Giờ nhập": gio}
     thu_tu = {ten: i for i, ten in enumerate(ten_ngach.values())}
-    ket_qua = sorted(dong.values(), key=lambda d: (thu_tu.get(d.get("Ngách"), 99), -int(float(d.get("HH/đơn") or 0))))
+    def uu_tien(d):  # ngách -> hàng tái mua trước -> tiền hoa hồng/đơn x độ bán chạy
+        ban = so_luot(d.get("Đã bán")) or 0
+        diem_d = float(d.get("HH/đơn") or 0) * (1 + math.log10(1 + ban) / 3)
+        return (thu_tu.get(d.get("Ngách"), 99), not str(d.get("Tái mua", "")).strip(), -diem_d)
+
+    ket_qua = sorted(dong.values(), key=uu_tien)
     for i, d in enumerate(ket_qua, 1):
         d["STT"] = i
         for c in (*O_TICK_TAB_NGAY, "Dùng cho Page"):
             d[c] = _la_tick(d.get(c))
-    kho.ghi_lai(tab, COT_TAB_NGAY, ket_qua, O_TICK_TAB_NGAY, RONG_TAB_NGAY)
+    nhom, dau = [], 0
+    for i in range(1, len(ket_qua) + 1):
+        if i == len(ket_qua) or ket_qua[i]["Ngách"] != ket_qua[dau]["Ngách"]:
+            nhom.append((dau, i, MAU_NGACH[min(thu_tu.get(ket_qua[dau]["Ngách"], 99), len(MAU_NGACH) - 1)]))
+            dau = i
+    kho.ghi_lai(tab, COT_TAB_NGAY, ket_qua, O_TICK_TAB_NGAY, RONG_TAB_NGAY, nhom)
     return tab
 
 
@@ -356,7 +371,7 @@ def ghi_file_loc(dat: list[dict], loai: list[dict]) -> Path | None:
 
 def chon_san_pham(ds_sp: list[dict], ngach: str, so_luong: int, da_chon: set) -> list[dict]:
     """Xoay vòng: ưu tiên sản phẩm ít dùng gần đây, rồi điểm cao."""
-    ung_vien = [s for s in ds_sp if s.get("Ngách") == ngach and s.get("Trạng thái") == "ĐANG DÙNG"]
+    ung_vien = [s for s in ds_sp if chuan_ngach(s.get("Ngách")) == ngach and s.get("Trạng thái") == "ĐANG DÙNG"]
     ung_vien.sort(key=lambda s: (s["Mã SP"] in da_chon, str(s.get("Lần dùng cuối") or ""), -float(s.get("Điểm") or 0)))
     return ung_vien[:so_luong]
 
