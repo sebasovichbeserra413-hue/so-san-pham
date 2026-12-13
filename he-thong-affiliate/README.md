@@ -35,6 +35,39 @@ Chạy trên laptop Windows. Dữ liệu và việc duyệt bài nằm trên Goo
 
 Các mục bên dưới mô tả cùng các bước đó nhưng làm bằng dòng lệnh, dành cho khi cần làm tay.
 
+### 0a. Tạo file khóa Google (làm 1 lần, khoảng 10 phút)
+
+File khóa giúp công cụ được phép ghi vào Google Sheet của bạn. Nút **Thử nhanh Rednote** và **Gom video theo chủ đề** không cần file này.
+
+1. Mở **console.cloud.google.com**, đăng nhập đúng Gmail đang sở hữu Google Sheet. Lần đầu sẽ phải đồng ý điều khoản.
+2. Bấm ô chọn dự án ở thanh trên cùng → **New Project** → đặt tên, ví dụ `affiliate` → **Create**. Đợi vài giây rồi chọn đúng dự án vừa tạo.
+3. Ô tìm kiếm trên cùng: gõ **Google Sheets API** → mở → **Enable**. Làm tương tự với **Google Drive API**.
+4. Menu ☰ → **IAM & Admin → Service Accounts** → **+ Create service account** → đặt tên, ví dụ `affiliate-bot` → **Create and continue** → bỏ qua phần quyền → **Done**.
+5. Bấm vào service account vừa tạo → tab **Keys** → **Add key → Create new key** → chọn **JSON** → **Create**. Máy tự tải về 1 file `.json`. Giữ kín file này, không gửi qua chat.
+6. Mở **Bảng điều khiển** → tab **Cài đặt lần đầu** → dòng **File khóa Google** → **Chọn file…** → chọn file `.json` vừa tải. Công cụ tự chép file vào `du_lieu\google_key.json` và chép sẵn email dạng `affiliate-bot@...iam.gserviceaccount.com` vào bộ nhớ tạm.
+7. Mở Google Sheet → **Chia sẻ (Share)** → dán (Ctrl+V) email đó → quyền **Người chỉnh sửa (Editor)** → **Gửi**. Bỏ tick "Thông báo" cũng được.
+8. Dán link Google Sheet vào ô **Link Google Sheet** → bấm **1. Lưu cấu hình** → **2. Kiểm tra máy**. Nhật ký hiện dòng **"kết nối được Google Sheet"** là xong. Sau đó bấm **3. Tạo các tab**.
+
+Lỗi thường gặp:
+- *Chưa có file khóa Google*: chưa làm bước 6.
+- *PERMISSION_DENIED / 403*: chưa chia sẻ Sheet cho email ở bước 7, hoặc chưa bật 2 API ở bước 3.
+- *Không tạo được key* (báo bị chính sách tổ chức chặn): Gmail công ty/trường học thường bị khóa. Dùng Gmail cá nhân.
+
+### 0b. Gom video theo chủ đề từ các kênh Rednote đang follow
+
+Nút **📚 Gom video theo chủ đề…** (tab Vận hành → Chuẩn bị), hoặc lệnh `python run.py gom-chu-de`:
+1. Đọc danh sách kênh bạn đang follow trên Rednote (hồ sơ của bạn → 关注). Nếu web Rednote không hiện danh sách này, dán link các kênh vào `nhap\kenh_rednote.txt`, mỗi dòng 1 link, có thể ghi thêm chủ đề: `link | Tip make up`.
+2. Xếp mỗi kênh vào 1 trong 5 chủ đề: **Tip thời trang, Tip make up, Dưỡng da, Làm đồ ăn, Làm đồ decor**, dựa trên tên kênh, phần giới thiệu và tiêu đề bài đăng. Kết quả nằm ở `du_lieu\gom_chu_de\kenh.csv`.
+   - Xếp sai: sửa cột *Chủ đề* (ghi đúng tên chủ đề như trên) và ghi `tay` vào cột *Cách xếp*. Lần sau máy giữ nguyên.
+3. Mỗi chủ đề: chỉ lấy **video** đăng trong 60 ngày gần đây, đủ số tim tối thiểu, dài không quá 3 phút. Xếp theo **số tim giảm dần**, tải về top 10 (đổi được trong hộp thoại).
+4. Dựng **giữ nguyên nội dung**: không cắt, không đảo cảnh. Dải chữ Trung có sẵn ở trên và dưới khung hình được làm mờ, đè chữ tiếng Việt lên đúng chỗ đó, kèm giọng đọc tiếng Việt và nhạc nền. Vị trí dải chữ chỉnh ở `video.che_chu` trong `config.yaml` (tỉ lệ chiều cao khung hình).
+5. Kết quả ở `du_lieu\gom_chu_de\<ngày>\<Chủ đề>\`:
+   - `01_xxxx.mp4`, `02_xxxx.mp4`…: video đã dựng, số nhỏ = nhiều tim hơn;
+   - file `.txt` cùng tên: link nguồn, số tim, ngày đăng gốc, lời đọc và **caption để đăng Page**;
+   - `BAO_CAO.txt` ở thư mục ngày: tổng kết từng chủ đề.
+
+Video đã tải ở lần trước được bỏ qua (`du_lieu\gom_chu_de\da_tai.csv`), nên chạy lại mỗi ngày sẽ chỉ lấy video mới. Chức năng này **chưa đăng** gì lên Page: xem video trước rồi mới đăng.
+
 ## 1. Cài đặt bằng dòng lệnh (làm 1 lần)
 
 1. **Python 3.11 trở lên**: tải ở python.org. Khi cài, nhớ tick ô *Add python.exe to PATH*.
@@ -167,6 +200,7 @@ python run.py dung-thu video.mp4  # dựng thử 1 video để xem chất lượ
 python run.py xuat-link          # xuất file tạo link hàng loạt cho Shopee
 python run.py nhap-link          # nhập file link rút gọn trong nhap\\link_shopee
 python run.py cap-nhat           # tải bản mới nhất từ GitHub, giữ nguyên cấu hình + dữ liệu
+python run.py gom-chu-de --moi-chu-de 10 --so-ngay 60 --tim-min 500  # gom video theo chủ đề từ kênh đang follow
 <lệnh> --thu                      # chạy thử: không mở trình duyệt, không đăng, không gửi Zalo
 ```
 

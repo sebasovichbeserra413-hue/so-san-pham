@@ -72,16 +72,18 @@ def _thoat_ass(s: str) -> str:
     return s.replace("\\", "/").replace("{", "(").replace("}", ")").replace("\n", " ")
 
 
-def tao_ass(tieu_de: str, tieu_de_giay: float, loi_binh: str, bat_dau: float, dai_giong: float, f: Path):
-    """Phụ đề kiểu ASS: tiêu đề vàng phía trên ở mấy giây đầu, phụ đề trắng phía dưới theo lời bình."""
+def tao_ass(tieu_de: str, tieu_de_giay: float, loi_binh: str, bat_dau: float, dai_giong: float, f: Path,
+            le_tieu_de: int = 260, le_phu_de: int = 420):
+    """Phụ đề kiểu ASS: tiêu đề vàng phía trên, phụ đề trắng phía dưới theo lời bình.
+    le_tieu_de / le_phu_de: khoảng cách (px) từ mép trên / mép dưới khung 1080x1920."""
     dong = [
         "[Script Info]", "ScriptType: v4.00+", f"PlayResX: {R}", f"PlayResY: {C}", "WrapStyle: 0", "",
         "[V4+ Styles]",
         "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, "
         "Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, "
         "MarginR, MarginV, Encoding",
-        "Style: TieuDe,Arial,84,&H0000F0FF,&H000000FF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,6,2,8,70,70,260,1",
-        "Style: PhuDe,Arial,66,&H00FFFFFF,&H000000FF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,5,1,2,80,80,420,1",
+        f"Style: TieuDe,Arial,84,&H0000F0FF,&H000000FF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,6,2,8,70,70,{le_tieu_de},1",
+        f"Style: PhuDe,Arial,66,&H00FFFFFF,&H000000FF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,5,1,2,80,80,{le_phu_de},1",
         "", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
     ]
     if tieu_de:
@@ -102,15 +104,20 @@ def _chon_nhac(cfg) -> Path | None:
     return random.choice(ds) if ds else None
 
 
-def dung(nguon: Path, ra: Path, tieu_de: str, loi_binh: str, cfg: dict) -> dict:
+def dung(nguon: Path, ra: Path, tieu_de: str, loi_binh: str, cfg: dict, giu_nguyen: bool = False,
+         che_chu: bool = False) -> dict:
+    """giu_nguyen: không cắt, không lặp hook, giữ nguyên thứ tự & độ dài video gốc.
+    che_chu: làm mờ dải chữ có sẵn (trên/dưới, vị trí trong video.che_chu) rồi đè chữ tiếng Việt lên đúng chỗ đó."""
     v = cfg["video"]
     tt = tham_do(nguon)
     D = tt["dai"]
     cd, cc = float(v["cat_dau_giay"]), float(v["cat_cuoi_giay"])
-    if D - cd - cc < 3:
+    if D - cd - cc < 3 or giu_nguyen:
         cd = cc = 0
     het = D - cc
     H = float(v["hook_giay"]) if v.get("hook") == "cuoi" and het - cd > 3 * float(v["hook_giay"]) else 0.0
+    if giu_nguyen:
+        H = 0.0
     T = H + (het - cd)  # tổng thời lượng
 
     lam = ra.parent / (ra.stem + "_tam")
@@ -119,7 +126,13 @@ def dung(nguon: Path, ra: Path, tieu_de: str, loi_binh: str, cfg: dict) -> dict:
     dai_giong = tham_do_am(giong)
     tre = 0.4
     nhanh = min(max(dai_giong / max(T - tre - 0.3, 1), 1.0), 1.5)  # đọc nhanh hơn nếu dài hơn video
-    tao_ass(tieu_de, max(H, 2.5), loi_binh, tre, dai_giong / nhanh, lam / "phude.ass")
+    vung = (v.get("che_chu") or {}) if che_chu else {}
+    tren, duoi = vung.get("tren") or [0.05, 0.17], vung.get("duoi") or [0.70, 0.86]
+    if che_chu:  # chữ tiếng Việt nằm giữa dải đã làm mờ; tiêu đề hiện suốt video để che chữ gốc phía trên
+        tao_ass(tieu_de, T, loi_binh, tre, dai_giong / nhanh, lam / "phude.ass",
+                le_tieu_de=int(C * tren[0]) + 25, le_phu_de=int(C * (1 - duoi[1])) + 60)
+    else:
+        tao_ass(tieu_de, max(H, 2.5), loi_binh, tre, dai_giong / nhanh, lam / "phude.ass")
 
     dau_vao = ["-i", str(nguon), "-i", str(giong)]
     nhac = _chon_nhac(cfg)
@@ -145,7 +158,19 @@ def dung(nguon: Path, ra: Path, tieu_de: str, loi_binh: str, cfg: dict) -> dict:
         ]
     else:
         loc.append(f"[v0]trim=start={cd:.3f}:end={het:.3f},setpts=PTS-STARTPTS[v1]")
-    loc.append("[v1]ass=phude.ass[v2]")
+    if che_chu:
+        y1, h1 = int(C * tren[0]), int(C * (tren[1] - tren[0]))
+        y2, h2 = int(C * duoi[0]), int(C * (duoi[1] - duoi[0]))
+        loc += [
+            "[v1]split=3[k][t][d]",
+            f"[t]crop={R}:{h1}:0:{y1},boxblur=30:4,drawbox=t=fill:c=black@0.35[tb]",
+            f"[d]crop={R}:{h2}:0:{y2},boxblur=30:4,drawbox=t=fill:c=black@0.35[db]",
+            f"[k][tb]overlay=0:{y1}[k1]",
+            f"[k1][db]overlay=0:{y2}[v1c]",
+            "[v1c]ass=phude.ass[v2]",
+        ]
+    else:
+        loc.append("[v1]ass=phude.ass[v2]")
     nhan_v = "[v2]"
     if logo and logo.exists():
         i_logo = 3 if nhac else 2

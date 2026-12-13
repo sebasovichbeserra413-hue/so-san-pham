@@ -347,3 +347,54 @@ def test_file_lay_link_hang_loat(moi_truong, tmp_path):
     f = sorted((shopee.DU_LIEU / "loc_san_pham").glob("LOC_*.xlsx"))[0]
     wb = openpyxl.load_workbook(f)
     assert wb["ĐẠT"].max_row == 4 and wb["BỊ LOẠI"].max_row == 1
+
+
+def test_gom_chu_de_phan_loai(tmp_path, monkeypatch):
+    from aff import gom_chu_de as g
+
+    assert g.phan_loai("小个子穿搭 | 显瘦ootd 秋冬外套")[0] == "THOI_TRANG"
+    assert g.phan_loai("新手化妆教程 眼妆 口红试色")[0] == "MAKEUP"
+    assert g.phan_loai("敏感肌护肤 精华 面霜 防晒")[0] == "DUONG_DA"
+    assert g.phan_loai("家常菜做法 快手菜 早餐食谱")[0] == "NAU_AN"
+    assert g.phan_loai("出租屋改造 房间布置 氛围感 diy")[0] == "DECOR"
+    assert g.phan_loai("xin chào")[0] == g.CHUA_RO
+    for ten, ma in [("Tip thời trang", "THOI_TRANG"), ("Tip make up", "MAKEUP"), ("dưỡng da", "DUONG_DA"),
+                    ("Làm đồ ăn", "NAU_AN"), ("Làm đồ Decor", "DECOR"), ("linh tinh", "")]:
+        assert g.ma_tu_ten(ten) == ma
+    # nội dung chữ Việt, caption không có link
+    nd = g.noi_dung("MAKEUP", "abc")
+    assert nd == g.noi_dung("MAKEUP", "abc") and "http" not in nd["Caption"] and "#" in nd["Caption"]
+
+    f = tmp_path / "kenh_rednote.txt"
+    monkeypatch.setattr(g, "FILE_DAN_TAY", f)
+    assert g.doc_dan_tay() == {} and f.exists()           # tự tạo file mẫu, dòng mẫu không bị đọc nhầm
+    f.write_text(f.read_text(encoding="utf-8") +
+                 "https://www.xiaohongshu.com/user/profile/5f0a1b2c3d4e5f6a7b8c9d0e?xsec=1 | Dưỡng da\n"
+                 "https://www.xiaohongshu.com/user/profile/60aabbccddeeff0011223344\n", encoding="utf-8")
+    assert g.doc_dan_tay() == {"https://www.xiaohongshu.com/user/profile/5f0a1b2c3d4e5f6a7b8c9d0e": "DUONG_DA",
+                               "https://www.xiaohongshu.com/user/profile/60aabbccddeeff0011223344": ""}
+
+    class NK:
+        def tin(self, *a):
+            pass
+    kq = {"MAKEUP": [{"likes_so": 12345, "ngay": "2026-12-01", "kenh": "Kênh A", "file": tmp_path / "01_x.mp4"}],
+          "DECOR": []}
+    bc = g.ghi_bao_cao(tmp_path / "ra", kq, {"MAKEUP": kq["MAKEUP"] * 3, "DECOR": []}, NK())
+    chu = bc.read_text(encoding="utf-8")
+    assert "Tip make up" in chu and "12,345 tim" in chu and "1 video sẵn sàng / 3" in chu and "chưa có" in chu
+
+
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="cần ffmpeg")
+def test_dung_giu_nguyen_che_chu(tmp_path):
+    from aff import dung_video
+
+    cfg = tienich.tai_cau_hinh(Path(__file__).resolve().parent.parent / "config.example.yaml")
+    cfg["video"]["giong_doc"] = "thu"
+    cfg["video"]["thu_muc_nhac"] = str(tmp_path / "nhac")
+    goc, ra = tmp_path / "goc.mp4", tmp_path / "ra.mp4"
+    _video_mau(goc, giay=12)
+    dung_video.dung(goc, ra, "Tip make up siêu dễ", "Make up kiểu này nhẹ nhàng mà lên hình xinh xỉu.", cfg,
+                    giu_nguyen=True, che_chu=True)
+    dai = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(ra)],
+                               capture_output=True, text=True, check=True).stdout)
+    assert abs(dai - 12) < 1.0                            # giữ nguyên độ dài, không cắt

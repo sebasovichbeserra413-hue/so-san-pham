@@ -18,7 +18,7 @@ import yaml
 GOC = Path(__file__).resolve().parent
 DU_LIEU = GOC / "du_lieu"
 CFG = GOC / "config.yaml"
-PHIEN_BAN = "14/12-c · nút cập nhật luôn bấm được"
+PHIEN_BAN = "14/12-d · gom video theo chủ đề"
 COC_COC = "C:/Program Files/CocCoc/Browser/Application/browser.exe"
 
 
@@ -190,6 +190,7 @@ class BangDieuKhien(tk.Tk):
                 ("🎬 Chuẩn bị video hôm nay", lambda: self.chay(["chuan-bi"]), "Lên lịch → tìm video Rednote → dựng"),
                 ("🧪 Dựng thử 1 video…", self.dung_thu, "Chọn 1 file .mp4 để xem chất lượng dựng"),
                 ("⚡ Thử nhanh Rednote…", self.thu_nhanh, "Tải video thật → dựng → (tùy chọn) đăng thử"),
+                ("📚 Gom video theo chủ đề…", self.gom_chu_de, "Từ các kênh Rednote đang follow, video nhiều tim"),
             ]),
             ("Đăng & theo dõi", [
                 ("📤 Đăng bài tới giờ ngay", lambda: self.chay(["dang-bai", "--khong-cho"]), "Đăng các bài đã duyệt/tới giờ"),
@@ -220,7 +221,7 @@ class BangDieuKhien(tk.Tk):
 
         duoi = ttk.LabelFrame(f, text="Mở thư mục", padding=8)
         duoi.pack(fill="x", pady=(4, 0))
-        for chu, p in [("Video đã dựng", DU_LIEU / "video_dung"), ("Video gốc", DU_LIEU / "video_goc"),
+        for chu, p in [("Video theo chủ đề", DU_LIEU / "gom_chu_de"), ("Video đã dựng", DU_LIEU / "video_dung"), ("Video gốc", DU_LIEU / "video_goc"),
                        ("Báo cáo", DU_LIEU / "bao_cao"), ("Ảnh lỗi", DU_LIEU / "anh_loi"),
                        ("Nhạc nền", GOC / "nhac_nen"), ("Toàn bộ dữ liệu", DU_LIEU)]:
             ttk.Button(duoi, text=chu, command=lambda p=p: mo_thu_muc(p)).pack(side="left", padx=3)
@@ -452,6 +453,57 @@ class BangDieuKhien(tk.Tk):
 
         ttk.Button(khung, text="▶ Bắt đầu thử", style="Lon.TButton", command=bat_dau) \
             .grid(row=12, column=0, columnspan=2, sticky="we")
+
+    def gom_chu_de(self):
+        hop = tk.Toplevel(self)
+        hop.title("Gom video theo chủ đề (kênh Rednote đang follow)")
+        hop.transient(self)
+        hop.grab_set()
+        khung = ttk.Frame(hop, padding=14)
+        khung.pack(fill="both", expand=True)
+        chu_de = ["Tip thời trang", "Tip make up", "Dưỡng da", "Làm đồ ăn", "Làm đồ decor"]
+        chon = {c: tk.BooleanVar(value=True) for c in chu_de}
+        ttk.Label(khung, text="Chủ đề cần gom:").grid(row=0, column=0, sticky="w")
+        o = ttk.Frame(khung)
+        o.grid(row=0, column=1, sticky="w")
+        for i, c in enumerate(chu_de):
+            ttk.Checkbutton(o, text=c, variable=chon[c]).grid(row=i // 3, column=i % 3, sticky="w", padx=(0, 10))
+        bien = {"so": tk.StringVar(value="10"), "ngay": tk.StringVar(value="60"), "tim": tk.StringVar(value="500")}
+        quet_lai = tk.BooleanVar(value=False)
+        for i, (nhan, k) in enumerate([("Số video mỗi chủ đề", "so"), ("Chỉ lấy video đăng trong (ngày)", "ngay"),
+                                       ("Số tim tối thiểu", "tim")], start=1):
+            ttk.Label(khung, text=nhan).grid(row=i, column=0, sticky="w", pady=(6, 0))
+            ttk.Entry(khung, textvariable=bien[k], width=10).grid(row=i, column=1, sticky="w", pady=(6, 0))
+        ttk.Checkbutton(khung, text="Phân loại lại tất cả kênh (bỏ qua kết quả cũ, trừ kênh đã sửa tay)",
+                        variable=quet_lai).grid(row=4, column=0, columnspan=2, sticky="w", pady=(8, 0))
+        ttk.Label(khung, foreground="#555", wraplength=520, justify="left", text=(
+            "Máy tự đọc danh sách kênh bạn đang follow trên Rednote, xếp từng kênh vào 1 chủ đề, lấy các video "
+            "nhiều tim nhất, tải về và dựng GIỮ NGUYÊN nội dung (làm mờ chữ Trung, đè chữ Việt + giọng đọc). "
+            "Chạy lâu (có thể 1–2 tiếng), để máy chạy qua đêm. CHƯA đăng gì lên Page.\n"
+            "• Nếu máy không đọc được danh sách follow: dán link các kênh vào nhap\\kenh_rednote.txt "
+            "(mỗi dòng 1 link, có thể thêm ' | Tip make up').\n"
+            "• Xếp sai chủ đề: sửa cột 'Chủ đề' trong du_lieu\\gom_chu_de\\kenh.csv, cột 'Cách xếp' ghi 'tay'.")) \
+            .grid(row=5, column=0, columnspan=2, sticky="w", pady=10)
+
+        def so(k, mac_dinh):
+            try:
+                return str(max(1, int(bien[k].get())))
+            except ValueError:
+                return str(mac_dinh)
+
+        def bat_dau():
+            ds = [c for c in chu_de if chon[c].get()]
+            if not ds:
+                return
+            hop.destroy()
+            ts = ["gom-chu-de", "--moi-chu-de", so("so", 10), "--so-ngay", so("ngay", 60), "--tim-min", so("tim", 500),
+                  "--chu-de", ",".join(ds)]
+            if quet_lai.get():
+                ts.append("--quet-lai")
+            self.chay(ts, sau=lambda: mo_thu_muc(DU_LIEU / "gom_chu_de"))
+
+        ttk.Button(khung, text="▶ Bắt đầu gom", style="Lon.TButton", command=bat_dau) \
+            .grid(row=6, column=0, columnspan=2, sticky="we")
 
     def dung_thu(self):
         f = filedialog.askopenfilename(title="Chọn video để dựng thử", filetypes=[("Video", "*.mp4 *.mov")])

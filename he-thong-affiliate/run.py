@@ -132,7 +132,7 @@ def main():
     ap = argparse.ArgumentParser(description="Hệ thống Shopee Affiliate → Rednote → Reels Facebook")
     ap.add_argument("lenh", choices=[
         "khoi-tao", "dang-nhap", "nhap-san-pham", "chuan-bi", "dang-bai", "theo-doi", "chot-ca", "chay-dem",
-        "dung-thu", "thu-nhanh", "xuat-link", "nhap-link", "tim-sp-api", "cap-nhat", "mo-khoa", "trang-thai", "cai-lich"])
+        "dung-thu", "thu-nhanh", "xuat-link", "nhap-link", "tim-sp-api", "gom-chu-de", "cap-nhat", "mo-khoa", "trang-thai", "cai-lich"])
     ap.add_argument("tham_so", nargs="?", help="mo-khoa: tên bước | dung-thu: file video")
     ap.add_argument("--thu", action="store_true", help="chạy thử: không mở trình duyệt, không đăng, không gửi Zalo")
     ap.add_argument("--ngay", help="YYYY-MM-DD (mặc định: hôm nay / ca vừa kết thúc)")
@@ -143,6 +143,11 @@ def main():
     ap.add_argument("--tu-khoa", default="", help="thu-nhanh: từ khóa Rednote, cách nhau dấu phẩy")
     ap.add_argument("--so", type=int, default=2, help="thu-nhanh: số video")
     ap.add_argument("--page-id", default="", help="thu-nhanh: Page ID để đăng thử 1 Reel (bỏ trống = không đăng)")
+    ap.add_argument("--moi-chu-de", type=int, default=10, help="gom-chu-de: số video mỗi chủ đề")
+    ap.add_argument("--so-ngay", type=int, default=60, help="gom-chu-de: chỉ lấy video đăng trong N ngày")
+    ap.add_argument("--tim-min", type=int, default=100, help="gom-chu-de: số tim tối thiểu")
+    ap.add_argument("--chu-de", default="", help="gom-chu-de: chỉ chạy các chủ đề này (vd: makeup,duong da)")
+    ap.add_argument("--quet-lai", action="store_true", help="gom-chu-de: phân loại lại tất cả kênh")
     a = ap.parse_args()
     cfg = tai_cau_hinh()
 
@@ -159,6 +164,12 @@ def main():
         from aff import thu_nhanh
 
         thu_nhanh.chay(cfg, a.ngach.upper(), a.san_pham, a.tu_khoa, a.so, a.page_id.strip())
+        return
+    if a.lenh == "gom-chu-de":
+        from aff import gom_chu_de
+
+        f = gom_chu_de.chay(cfg, a.moi_chu_de, a.so_ngay, a.tim_min, quet_lai=a.quet_lai, chi_chu_de=a.chu_de)
+        print("Xong. Báo cáo:", f)
         return
     if a.lenh == "dung-thu":
         from aff import dung_video
