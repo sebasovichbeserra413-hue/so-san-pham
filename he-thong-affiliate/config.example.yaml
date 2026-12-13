@@ -62,6 +62,13 @@ rednote:
   so_bai_moi_tai_khoan: 12             # số bài mới nhất xem ở mỗi tài khoản đã follow
   so_ung_vien_moi_tu_khoa: 6
   nghi_giua_trang_giay: [4, 10]
+  # Chế độ CHỈ VIDEO (khi ngách chưa có sản phẩm): tìm video theo chủ đề của ngách
+  tu_khoa_ngach:
+    DN: ["大扫除", "清洁神器", "收纳整理"]
+    DD: ["护肤", "皮肤管理", "护肤好物"]
+    GD: ["居家健身", "瘦腰", "减脂"]
+    TT: ["新年布置", "春节装饰", "过年氛围"]
+    EB: ["萌娃", "宝宝辅食", "人类幼崽", "宝宝日常"]
 
 video:
   thu_muc_nhac: "nhac_nen"             # thả nhạc miễn phí (.mp3) vào đây

@@ -48,6 +48,13 @@ class BoiCanh:
                               f"Sửa lỗi rồi chạy: python run.py mo-khoa {buoc}")
 
 
+CHU_DE = "CHU_DE_"  # mã giả cho suất đăng chế độ chỉ video (ngách chưa có sản phẩm)
+
+
+def la_chu_de(ma_sp: str) -> bool:
+    return str(ma_sp or "").startswith(CHU_DE)
+
+
 def che_do_duyet(cfg, ngay: date) -> bool:
     bd = date.fromisoformat(str(cfg["lich_dang"]["ngay_bat_dau"]))
     return ngay < bd + timedelta(days=int(cfg["lich_dang"]["so_ngay_duyet_tay"]))
@@ -107,13 +114,18 @@ def len_lich(bc: BoiCanh, ngay: date) -> int:
             sua_trang.setdefault(t["Mã trang"], {})["Trạng thái"] = "HOẠT ĐỘNG"
         khung = chon_khung(so_video_trang(t, cfg), cfg["lich_dang"]["khung_gio"])
         ds_sp = chon_san_pham(sp_all, ngach, len(khung), da_chon)
-        if not ds_sp:
-            nk.canh("len_lich", f"Trang {ma} ({ngach}): không có sản phẩm 'ĐANG DÙNG' — cần nhập file sản phẩm")
-            continue
         for i, gio in enumerate(khung):
+            ma_bai = f"{ngay:%y%m%d}-{int(ma):02d}-{i + 1}" if ma.isdigit() else f"{ngay:%y%m%d}-{ma}-{i + 1}"
+            if not ds_sp:  # CHẾ ĐỘ CHỈ VIDEO: chưa có sản phẩm -> vẫn đăng video theo chủ đề ngách, chưa gắn link
+                them.append({
+                    "Mã bài": ma_bai, "Ngày": ds_ngay, "Khung giờ": gio, "Mã trang": ma,
+                    "Tên trang": t.get("Tên trang", ""), "Sub_ID": sub, "Mã SP": CHU_DE + ngach,
+                    "Sản phẩm": f"(chỉ video) {cfg['ngach'][ngach]}", "Duyệt đăng": False, "Duyệt gắn link": False,
+                    "Trạng thái": TT_CHO_VIDEO, "Ghi chú": "Chỉ video — chưa có sản phẩm" + (" · duyệt tay" if duyet else ""),
+                })
+                continue
             sp = ds_sp[i % len(ds_sp)]
             da_chon.add(sp["Mã SP"])
-            ma_bai = f"{ngay:%y%m%d}-{int(ma):02d}-{i + 1}" if ma.isdigit() else f"{ngay:%y%m%d}-{ma}-{i + 1}"
             # ưu tiên link rút gọn chính chủ đã tạo hàng loạt trên Shopee; chưa có thì tạm dùng link dài
             link = link_cho(kho_link, sp["Mã SP"], sub) or tao_link(sp["Link gốc"], cfg["shopee"]["affiliate_id"], sub)
             them.append({
@@ -129,7 +141,9 @@ def len_lich(bc: BoiCanh, ngay: date) -> int:
     kho.them("HANG_DOI", them)
     kho.sua("TRANG", "Mã trang", sua_trang)
     kho.sua("SAN_PHAM", "Mã SP", dung_sp)
-    nk.tin("len_lich", f"Ngày {ds_ngay}: tạo {len(them)} suất đăng cho {len({h['Mã trang'] for h in them})} trang")
+    chi_video = sum(la_chu_de(h["Mã SP"]) for h in them)
+    nk.tin("len_lich", f"Ngày {ds_ngay}: tạo {len(them)} suất đăng cho {len({h['Mã trang'] for h in them})} trang"
+                       + (f" ({chi_video} suất chỉ video, chưa có sản phẩm)" if chi_video else ""))
     return len(them)
 
 
@@ -146,9 +160,14 @@ def nhu_cau_video(bc: BoiCanh, ngay: date) -> list[dict]:
         can[h["Mã SP"]] = can.get(h["Mã SP"], 0) + 1
     kq = []
     for ma, n in can.items():
-        s = sp.get(ma, {})
-        tk = tach_tu_khoa(s.get("Từ khóa Rednote")) or sinh_tu_khoa(s.get("Tên sản phẩm", ""), s.get("Ngách", ""))
-        kq.append({"Mã SP": ma, "Ngách": s.get("Ngách", ""), "tu_khoa": tk, "can": max(0, n - co_san.get(ma, 0))})
+        if la_chu_de(ma):
+            ngach = ma[len(CHU_DE):]
+            tk = list((bc.cfg["rednote"].get("tu_khoa_ngach") or {}).get(ngach, [])) or sinh_tu_khoa("", ngach)
+        else:
+            s = sp.get(ma, {})
+            ngach = s.get("Ngách", "")
+            tk = tach_tu_khoa(s.get("Từ khóa Rednote")) or sinh_tu_khoa(s.get("Tên sản phẩm", ""), ngach)
+        kq.append({"Mã SP": ma, "Ngách": ngach, "tu_khoa": tk, "can": max(0, n - co_san.get(ma, 0))})
     return kq
 
 
@@ -187,7 +206,8 @@ def dung_cac_video(bc: BoiCanh, ngay: date) -> int:
     n = 0
     for h in hang:
         s = sp.get(h["Mã SP"], {})
-        nd = tao_noi_dung(s.get("Tên ngắn") or h["Sản phẩm"], s.get("Ngách") or h["Sub_ID"].split("_")[1], h["Mã bài"])
+        ten = "" if la_chu_de(h["Mã SP"]) else (s.get("Tên ngắn") or h["Sản phẩm"])
+        nd = tao_noi_dung(ten, s.get("Ngách") or h["Sub_ID"].split("_")[1], h["Mã bài"])
         ra = ra_dir / f"{h['Mã bài']}.mp4"
         try:
             dung_video.dung(Path(video[h["Mã video"]]["File gốc"]), ra, nd["Tiêu đề video"], nd["Lời bình"], cfg)
@@ -274,6 +294,8 @@ def kiem_tra_truoc_khi_dang(h: dict) -> str:
         return "không thấy file video đã dựng"
     if not caption_hop_le(h.get("Caption", "")):
         return "caption có link/chữ shopee — không được phép"
+    if la_chu_de(h.get("Mã SP")) and not str(h.get("Link Sub_ID", "")).strip():
+        return ""  # chế độ chỉ video: được đăng khi chưa có link
     if not link_hop_le(h.get("Link Sub_ID", ""), h["Sub_ID"]):
         return "link Sub_ID sai hoặc thiếu"
     return ""
@@ -384,12 +406,16 @@ def theo_doi(bc: BoiCanh) -> dict:
                 continue
             if bc.cd.bi_khoa("gan_link"):
                 break
+            if not str(h.get("Link Sub_ID", "")).strip():
+                nk.canh("gan_link", f"{h['Mã bài']}: video chỉ-video chưa có link — dán link vào cột 'Link Sub_ID' để gắn")
+                continue
             if not link_hop_le(h.get("Link Sub_ID", ""), h["Sub_ID"]):
                 bc.loi("gan_link", f"{h['Mã bài']}: link Sub_ID sai, không gắn")
                 continue
             pid = str(trang.get(str(h["Mã trang"]).strip(), {}).get("Page ID", "")).strip()
+            noi_dung_bl = h.get("Bình luận link") or tao_binh_luan(h["Link Sub_ID"], h["Mã bài"])
             try:
-                facebook.binh_luan(ctx, pid, h["Link bài"], h["Bình luận link"])
+                facebook.binh_luan(ctx, pid, h["Link bài"], noi_dung_bl)
             except Exception as e:
                 bc.loi("gan_link", f"{h['Mã bài']}: {e}")
                 continue

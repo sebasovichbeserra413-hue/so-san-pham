@@ -361,10 +361,10 @@ class BangDieuKhien(tk.Tk):
         khung.pack(fill="both", expand=True)
         ngach = {"EB – Mẹ & bé": "EB", "DN – Dọn nhà": "DN", "DD – Dưỡng da": "DD", "GD – Giữ dáng": "GD",
                  "TT – Trang trí Tết": "TT"}
-        bien = {"ngach": tk.StringVar(value="EB – Mẹ & bé"), "sp": tk.StringVar(value="bát ăn dặm cho bé"),
-                "tk": tk.StringVar(value="宝宝辅食, 辅食碗, 萌娃"), "so": tk.StringVar(value="2"),
+        bien = {"ngach": tk.StringVar(value="EB – Mẹ & bé"), "sp": tk.StringVar(value=""),
+                "tk": tk.StringVar(value="萌娃, 宝宝辅食, 人类幼崽"), "so": tk.StringVar(value="2"),
                 "page": tk.StringVar(value="")}
-        dong = [("Ngách", "ngach", None), ("Tên sản phẩm (đọc trong lời bình)", "sp", None),
+        dong = [("Ngách", "ngach", None), ("Tên sản phẩm (đọc trong lời bình)", "sp", "để trống = video thường, không nhắc sản phẩm"),
                 ("Từ khóa Rednote (tiếng Trung, dấu phẩy)", "tk", "để trống = máy tự sinh từ tên sản phẩm"),
                 ("Số video", "so", None), ("Page ID để đăng thử 1 Reel", "page", "để trống = chỉ dựng, KHÔNG đăng")]
         for i, (nhan, k, goi_y) in enumerate(dong):

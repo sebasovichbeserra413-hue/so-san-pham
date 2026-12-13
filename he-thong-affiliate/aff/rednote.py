@@ -139,8 +139,10 @@ def tim_video(ctx, kho, cfg, nk, nhu_cau: list[dict]) -> int:
         if sp_dich is not None:  # kết quả tìm theo từ khóa của chính sản phẩm này
             sp = sp_dich if sp_dich["Mã SP"] in con_can else None
         else:                    # bài của tài khoản follow: phải khớp từ khóa sản phẩm
-            sp = next((n for n in con_can.values() if khop_tu_khoa(van_ban, n["tu_khoa"])
-                       and (not ngach_nguon or n["Ngách"] == ngach_nguon)), None)
+            sp = next((n for n in con_can.values() if not n["Mã SP"].startswith("CHU_DE_")
+                       and khop_tu_khoa(van_ban, n["tu_khoa"]) and (not ngach_nguon or n["Ngách"] == ngach_nguon)), None)
+            if sp is None and ngach_nguon:  # tài khoản đã chọn lọc theo ngách -> nhận cho suất chỉ video
+                sp = con_can.get("CHU_DE_" + ngach_nguon)
         if not sp:
             return
         f = thu_muc / f"{m}.mp4"

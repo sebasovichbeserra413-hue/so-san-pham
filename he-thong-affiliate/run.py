@@ -125,7 +125,7 @@ def main():
     ap.add_argument("--ngay", help="YYYY-MM-DD (mặc định: hôm nay / ca vừa kết thúc)")
     ap.add_argument("--khong-cho", action="store_true", help="dang-bai: bỏ qua thời gian chờ ngẫu nhiên")
     ap.add_argument("--ngach", default="EB", help="thu-nhanh: mã ngách")
-    ap.add_argument("--san-pham", default="bát ăn dặm cho bé", help="thu-nhanh: tên sản phẩm")
+    ap.add_argument("--san-pham", default="", help="thu-nhanh: tên sản phẩm (trống = chỉ video)")
     ap.add_argument("--tu-khoa", default="", help="thu-nhanh: từ khóa Rednote, cách nhau dấu phẩy")
     ap.add_argument("--so", type=int, default=2, help="thu-nhanh: số video")
     ap.add_argument("--page-id", default="", help="thu-nhanh: Page ID để đăng thử 1 Reel (bỏ trống = không đăng)")

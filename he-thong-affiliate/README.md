@@ -68,6 +68,14 @@ Các mục bên dưới mô tả cùng các bước đó nhưng làm bằng dòn
     - Laptop phải **cắm sạc và để chế độ Sleep = Never**: *Settings → System → Power*.
     - Máy cần đăng nhập Windows và không tắt máy.
 
+## 1b. Chế độ chỉ video (khi chưa có sản phẩm)
+
+Ngách nào chưa có sản phẩm thì hệ thống **vẫn tìm video, dựng và đăng Page bình thường**:
+- Tìm video Rednote theo từ khóa chủ đề của ngách, cấu hình ở `rednote.tu_khoa_ngach`. Ví dụ Mẹ & bé: 萌娃 (em bé dễ thương), 宝宝辅食 (ăn dặm), 人类幼崽, 宝宝日常. Video từ các tài khoản trong tab NGUON_THEO_DOI cùng ngách cũng được dùng.
+- Lời bình không nhắc tới sản phẩm. Caption vẫn có hashtag ngách.
+- Bài đăng chưa có link. Khi một video lên xu hướng, bạn có thể dán link vào cột *Link Sub_ID* rồi tick *Duyệt gắn link*.
+- Khi có sản phẩm (từ API hoặc file), các suất đăng mới sẽ tự gắn sản phẩm và link.
+
 ## 2. Việc hằng ngày của người vận hành
 
 | Khi nào | Việc cần làm |

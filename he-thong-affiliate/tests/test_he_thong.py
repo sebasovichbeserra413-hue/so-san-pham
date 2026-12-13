@@ -263,3 +263,32 @@ def test_shopee_api(moi_truong):
     assert shopee_api.tao_link_con_thieu(kho, cfg, bc.nk, api=api) == 0      # đã có, không tạo lại
     # GraphQL an toàn với ký tự đặc biệt trong từ khóa
     assert shopee_api._chuoi('bát "ăn" dặm') == '"b\\u00e1t \\"\\u0103n\\" d\\u1eb7m"'
+
+
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="cần ffmpeg")
+def test_che_do_chi_video(moi_truong):
+    cfg, kho, bc, tmp = moi_truong
+    hom_nay = date.today()
+    kho.them("TRANG", [{"Mã trang": "03", "Tên trang": "Hành trình làm mẹ", "Page ID": "333", "Luồng": "REUP",
+                        "Ngách": "EB", "Số video/ngày": 3}])
+    # chưa nhập sản phẩm nào -> mọi trang đều chạy chế độ chỉ video
+    assert quy_trinh.len_lich(bc, hom_nay) == 4 + 3 + 3
+    hang = [h for h in kho.doc("HANG_DOI") if h["Mã trang"] == "03"]
+    assert {h["Mã SP"] for h in hang} == {"CHU_DE_EB"} and not any(h["Link Sub_ID"] for h in hang)
+    can = {n["Mã SP"]: n for n in quy_trinh.nhu_cau_video(bc, hom_nay)}
+    assert can["CHU_DE_EB"]["tu_khoa"][0] == "萌娃" and can["CHU_DE_EB"]["can"] == 3
+
+    f = tmp / "be.mp4"
+    _video_mau(f, 8)
+    kho.them("VIDEO_NGUON", [{"Mã video": "c" * 24, "Mã SP": "CHU_DE_EB", "Ngách": "EB", "File gốc": str(f),
+                              "Trạng thái": VID_MOI, "Từ khóa": "萌娃"}])
+    assert quy_trinh.gan_video(bc, hom_nay) == 1
+    assert quy_trinh.dung_cac_video(bc, hom_nay) == 1
+    h = next(h for h in kho.doc("HANG_DOI") if h["File dựng"])
+    from aff.noi_dung import MAU
+    assert h["Lời bình"] in MAU["EB"]["loi_binh_chung"] and caption_hop_le(h["Caption"])
+    kho.sua("HANG_DOI", "Mã bài", {h["Mã bài"]: {"Duyệt đăng": "TRUE"}})
+    can_dang = quy_trinh.hang_can_dang(bc, datetime.combine(hom_nay, datetime.strptime("23:00", "%H:%M").time()))
+    assert len(can_dang) == 1 and quy_trinh.kiem_tra_truoc_khi_dang(can_dang[0]) == ""   # đăng được khi chưa có link
+    noi_dung, _ = bao_cao.tong_hop(kho, cfg, hom_nay, [], [], {})
+    assert "Đã đăng: 0/10" in noi_dung

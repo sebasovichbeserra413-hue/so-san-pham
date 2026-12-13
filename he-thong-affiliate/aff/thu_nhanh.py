@@ -25,8 +25,10 @@ def chay(cfg: dict, ngach: str, ten_sp: str, tu_khoa: str = "", so: int = 2, pag
     # thử nghiệm: nới tiêu chí để dễ ra kết quả
     cfg["rednote"]["so_ngay_moi"] = max(int(cfg["rednote"]["so_ngay_moi"]), 90)
     cfg["rednote"]["luot_thich_min"] = min(int(cfg["rednote"]["luot_thich_min"]), 30)
-    tk = tach_tu_khoa(tu_khoa) or sinh_tu_khoa(ten_sp, ngach)
-    nk.tin("thu_nhanh", f"Ngách {ngach} · sản phẩm '{ten_sp}' · từ khóa Rednote: {', '.join(tk)}")
+    tk = tach_tu_khoa(tu_khoa) or (sinh_tu_khoa(ten_sp, ngach) if ten_sp.strip()
+                                   else list((cfg["rednote"].get("tu_khoa_ngach") or {}).get(ngach, [])))
+    nk.tin("thu_nhanh", f"Ngách {ngach} · {('sản phẩm ' + repr(ten_sp)) if ten_sp.strip() else 'chỉ video'}"
+                        f" · từ khóa Rednote: {', '.join(tk)}")
 
     ket_qua: list[Path] = []
     with KhoaTienTrinh(), mo(cfg) as ctx:
@@ -36,7 +38,7 @@ def chay(cfg: dict, ngach: str, ten_sp: str, tu_khoa: str = "", so: int = 2, pag
                                 "chưa? Xem ảnh trong du_lieu/anh_loi")
         video = [v for v in kho.doc("VIDEO_NGUON") if v.get("Trạng thái") == VID_MOI][:so]
         for i, v in enumerate(video, 1):
-            nd = tao_noi_dung(ten_sp, ngach, v["Mã video"])
+            nd = tao_noi_dung(ten_sp.strip(), ngach, v["Mã video"])
             ra = thu_muc / f"thu_{v['Mã video'][:8]}.mp4"
             try:
                 dung_video.dung(Path(v["File gốc"]), ra, nd["Tiêu đề video"], nd["Lời bình"], cfg)

@@ -10,6 +10,7 @@ import re
 
 MAU = {
     "DN": {
+        "loi_binh_chung": ['Dọn nhà đón Tết mà nhìn cái này là thấy đã mắt ghê. Sạch bong kin kít luôn!', 'Ai mê cảm giác nhà cửa gọn gàng sạch sẽ thì xem cái này nha, nhìn thôi cũng thấy nhẹ cả người.', 'Cuối năm rồi, dọn một góc nhà thôi mà thấy năm mới tới gần hơn hẳn. Bạn dọn tới đâu rồi?'],
         "tieu_de": ["Dọn nhà đón Tết kiểu người lười", "Tết này dọn nhà nhàn tênh", "Sạch bong mà không mỏi lưng"],
         "loi_binh": [
             "Tết tới nơi rồi mà nhà vẫn bề bộn hả? Thử {ten} này xem, làm vài đường là sạch bong, khỏi bị mẹ nhắc nha.",
@@ -24,6 +25,7 @@ MAU = {
         "hashtag": "#dondeptet #nhasachdontet #meovatnhacua #donnha",
     },
     "DD": {
+        "loi_binh_chung": ['Da đẹp đón Tết đâu có khó, chăm đều mỗi ngày là thấy khác liền nha.', 'Cuối năm thức khuya nhiều, nhớ dành chút thời gian cho làn da nha mấy bà.', 'Nhìn làn da căng mọng này mà mê ghê. Tết này mình cũng phải chăm da kỹ hơn thôi.'],
         "tieu_de": ["Da đẹp đón Tết chưa nè?", "Tết này da căng mọng nha", "Chụp ảnh Tết không cần filter"],
         "loi_binh": [
             "Còn mấy tuần nữa là Tết, da mà xỉn màu thì chụp ảnh buồn lắm á. {ten} dùng đều đều, da mướt hẳn luôn.",
@@ -38,6 +40,7 @@ MAU = {
         "hashtag": "#duongda #skincaretet #dadepdontet #lamdep",
     },
     "GD": {
+        "loi_binh_chung": ['Tết sắp tới rồi, tranh thủ vận động chút xíu mỗi ngày là áo dài vẫn vừa in.', 'Không cần đi phòng tập, ở nhà mấy phút mỗi ngày là đủ rồi. Lười như tui còn làm được nè.', 'Bánh chưng mứt Tết đang chờ, mình tập trước một chút cho yên tâm nha.'],
         "tieu_de": ["Ăn Tết không lo tăng cân", "Giữ dáng tại nhà mỗi ngày", "Bánh chưng không làm gì được tui"],
         "loi_binh": [
             "Bánh chưng, mứt Tết đang chờ, mà dáng thì không chờ ai đâu nha. Mỗi ngày vài phút với {ten}, ăn Tết thả ga.",
@@ -52,6 +55,7 @@ MAU = {
         "hashtag": "#giudang #antetkhongtangcan #taptainha #eogon",
     },
     "TT": {
+        "loi_binh_chung": ['Nhìn góc nhà decor Tết này mà mê ghê, ai cũng muốn chụp hình liền.', 'Chưa treo gì thì chưa thấy Tết, treo lên cái là không khí Tết về liền.', 'Năm nay nhà mình cũng phải decor xinh như này mới được. Bạn thích góc nào nhất?'],
         "tieu_de": ["Góc nhà đón Tết xinh xỉu", "Decor Tết chưa tới 300 nghìn", "Nhà có không khí Tết liền"],
         "loi_binh": [
             "Nhà mình chưa có không khí Tết hả? Thêm {ten} vào là góc nào cũng lung linh, khách tới chụp ảnh mỏi tay.",
@@ -66,6 +70,7 @@ MAU = {
         "hashtag": "#trangtritet #decortet #tet2027 #nhadeptet",
     },
     "EB": {
+        "loi_binh_chung": ['Trời ơi em bé nhà ai mà cưng xỉu vậy nè! Xem xong tự nhiên thấy mệt mỏi bay đi đâu hết.', 'Mẹ bỉm nào cũng từng trải qua cảnh này đúng không? Nhìn bé ăn ngon lành mà mẹ vui cả ngày.', 'Bé con tập ăn dặm đáng yêu quá trời. Mẹ nào có bí kíp cho bé ăn ngoan thì chia sẻ với nhau nha.'],
         "tieu_de": ["Bé ăn ngoan mẹ nhàn tênh", "Cưng xỉu với em bé này", "Mẹ bỉm mê món này lắm nè"],
         "loi_binh": [
             "Bé nhà ai mà ăn ngoan dữ vậy nè! Bí kíp là {ten} đó các mẹ, mẹ nhàn mà bé cũng vui.",
@@ -89,12 +94,13 @@ BINH_LUAN_LINK = [
 
 
 def tao_noi_dung(ten_ngan: str, ngach: str, khoa_ngau_nhien: str) -> dict:
+    """ten_ngan rỗng = chế độ chỉ video: lời bình không nhắc tới sản phẩm."""
     r = random.Random(khoa_ngau_nhien)
     m = MAU[ngach]
-    ten = ten_ngan.strip()
+    ten = str(ten_ngan or "").strip()
     return {
         "Tiêu đề video": r.choice(m["tieu_de"]),
-        "Lời bình": r.choice(m["loi_binh"]).format(ten=ten),
+        "Lời bình": r.choice(m["loi_binh"]).format(ten=ten) if ten else r.choice(m["loi_binh_chung"]),
         "Caption": f"{r.choice(m['caption'])}\n\n{m['hashtag']}",
     }
 

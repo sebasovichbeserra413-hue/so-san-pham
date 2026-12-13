@@ -160,9 +160,10 @@ def tong_hop(kho, cfg, ngay: date, canh_bao: list[str], ghi_sang_loc: list[str],
         for h in sorted(da, key=lambda h: h.get("Giờ đăng thực", "")):
             gio = str(h.get("Giờ đăng thực", ""))[11:16]
             gia = so_tien(h.get("Giá")) or 0
-            L.append(f"{gio} | {h.get('Tên trang') or h['Mã trang']} | {h['Sub_ID']} | {h['Sản phẩm'][:28]} "
-                     f"({gia // 1000}k · {h.get('Tổng HH %')}%) | {h.get('Từ khóa', '')[:20]} | "
-                     f"{h.get('Trạng thái link') or '-'}")
+            sp = (f"{h['Sản phẩm'][:28]} ({gia // 1000}k · {h.get('Tổng HH %')}%)"
+                  if not str(h.get("Mã SP", "")).startswith("CHU_DE_") else "chỉ video, chưa có SP")
+            L.append(f"{gio} | {h.get('Tên trang') or h['Mã trang']} | {h['Sub_ID']} | {sp} | "
+                     f"{h.get('Từ khóa', '')[:20]} | {h.get('Trạng thái link') or '-'}")
         L.append("")
     if cho_gan:
         L.append(f"👉 {len(cho_gan)} video đã lên xu hướng, chờ tick 'Duyệt gắn link' trên Sheet:")
