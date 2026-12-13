@@ -18,6 +18,7 @@ import yaml
 GOC = Path(__file__).resolve().parent
 DU_LIEU = GOC / "du_lieu"
 CFG = GOC / "config.yaml"
+PHIEN_BAN = "13/12 - dang nhap rieng FB + Rednote"
 COC_COC = "C:/Program Files/CocCoc/Browser/Application/browser.exe"
 
 
@@ -48,7 +49,7 @@ def mo_thu_muc(p: Path):
 class BangDieuKhien(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title("Hệ thống Affiliate — Bảng điều khiển")
+        self.title(f"Hệ thống Affiliate — Bảng điều khiển  (bản {PHIEN_BAN})")
         self.geometry("980x720")
         self.minsize(860, 600)
         self.hang_doi: queue.Queue = queue.Queue()
@@ -307,18 +308,28 @@ class BangDieuKhien(tk.Tk):
     def dang_nhap(self):
         if not self.luu_cfg():
             return
-        p = self.chay(["dang-nhap"], stdin=True)
-        if p:
-            messagebox.showinfo("Đăng nhập", "Cốc Cốc vừa mở 3 tab. Hãy đăng nhập:\n\n"
-                                "• Facebook (tài khoản quản lý các Trang)\n• Rednote\n• Zalo (quét mã QR)\n\n"
-                                "KHÔNG cần đăng nhập Shopee ở đây.\n\n"
-                                "Đăng nhập XONG hết thì mới bấm OK.")
-            try:
-                p.stdin.write(b"\n")
-                p.stdin.flush()
-                p.stdin.close()
-            except Exception:
-                pass
+        hop = tk.Toplevel(self)
+        hop.title("Đăng nhập tài khoản")
+        hop.transient(self)
+        hop.grab_set()
+        k = ttk.Frame(hop, padding=16)
+        k.pack(fill="both", expand=True)
+        ttk.Label(k, text="Mở trình duyệt riêng của công cụ để đăng nhập:", style="TieuDe.TLabel").pack(anchor="w")
+        chon = {"fb": tk.BooleanVar(value=True), "rednote": tk.BooleanVar(value=True), "zalo": tk.BooleanVar(value=False)}
+        for khoa, chu in [("fb", "Facebook (tài khoản quản lý các Trang)"), ("rednote", "Rednote"),
+                          ("zalo", "Zalo — chỉ cần khi muốn nhận báo cáo qua Zalo")]:
+            ttk.Checkbutton(k, text=chu, variable=chon[khoa]).pack(anchor="w", pady=2)
+        ttk.Label(k, foreground="#555", wraplength=420, justify="left", text=(
+            "Không mở Shopee: công cụ không cần đăng nhập Shopee.\n"
+            "Đăng nhập xong hãy ĐÓNG cửa sổ trình duyệt đó để lưu lại.")).pack(anchor="w", pady=(8, 10))
+
+        def mo():
+            ds = [x for x, v in chon.items() if v.get()]
+            hop.destroy()
+            if ds:
+                self.chay(["dang-nhap", "--trang", ",".join(ds)])
+
+        ttk.Button(k, text="Mở trình duyệt", style="Lon.TButton", command=mo).pack(fill="x")
 
     def bat_lich(self):
         if sys.platform != "win32":

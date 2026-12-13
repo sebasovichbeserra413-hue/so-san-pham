@@ -54,14 +54,10 @@ Các mục bên dưới mô tả cùng các bước đó nhưng làm bằng dòn
      - Page ID lấy ở: Trang → Giới thiệu → *Minh bạch về Trang*, hoặc số `asset_id=` trên link Meta Business Suite.
      - Cột `Sub_ID` hệ thống tự điền, ví dụ `REUP_DN_01`.
    - **NGUON_THEO_DOI**: dán link trang cá nhân Rednote của các tài khoản bạn đã follow, ghi *Ngách*, tick ô *Bật*.
-7. **Đăng nhập 1 lần**: chạy `python run.py dang-nhap`. Cốc Cốc mở 3 tab, bạn đăng nhập lần lượt:
-   - Facebook (tài khoản quản lý chung các Trang);
-   - Rednote;
-   - Zalo (quét QR).
-
-   Không cần đăng nhập Shopee: link Sub_ID được tạo từ Affiliate ID trong cấu hình.
-
-   Đăng nhập xong thì quay lại PowerShell bấm Enter. Hệ thống dùng một hồ sơ trình duyệt riêng, không đụng vào Cốc Cốc bạn đang dùng hằng ngày.
+7. **Đăng nhập 1 lần**: chạy `python run.py dang-nhap`. Lệnh này mở Cốc Cốc như bình thường, dùng hồ sơ riêng của công cụ, với 2 tab Facebook và Rednote.
+   - Muốn nhận báo cáo qua Zalo thì chạy thêm `python run.py dang-nhap --trang zalo`.
+   - Không mở Shopee: công cụ không cần đăng nhập Shopee.
+   - Đăng nhập xong thì **đóng cửa sổ trình duyệt đó** để lưu. Hồ sơ riêng này không đụng vào Cốc Cốc bạn dùng hằng ngày.
 8. **Giọng đọc**: vào *Settings → Time & Language → Speech → Add voices* và thêm **Tiếng Việt**. Nếu Windows không cho chương trình dùng giọng này, hệ thống tự chuyển sang giọng Microsoft online (cần mạng).
 9. **Nhạc nền**: thả vài file `.mp3` miễn phí vào thư mục `nhac_nen\`. Nguồn gợi ý: YouTube Audio Library, Facebook Sound Collection.
 10. **Hẹn giờ tự chạy**: `python run.py cai-lich`. Lệnh này tạo 3 lịch trong Task Scheduler: AFF_ChayDem, AFF_DangBai và AFF_TheoDoi.

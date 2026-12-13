@@ -14,6 +14,29 @@ CHROME = [
 ]
 
 
+def tim_trinh_duyet(cfg: dict) -> str | None:
+    """Cốc Cốc trong cấu hình -> Chrome -> None (dùng Chromium của Playwright)."""
+    for exe in ((cfg.get("trinh_duyet") or {}).get("duong_dan"), *CHROME):
+        if exe and Path(exe).exists():
+            return str(exe)
+    return None
+
+
+def mo_de_dang_nhap(cfg: dict, cac_trang: list[str]) -> int:
+    """Mở Cốc Cốc như bình thường (KHÔNG chế độ điều khiển tự động) bằng hồ sơ riêng của công cụ,
+    để đăng nhập tay. Chờ người dùng đóng cửa sổ — khi đó phiên đăng nhập đã được lưu."""
+    import subprocess
+
+    ho_so = duong_dan(cfg["trinh_duyet"]["thu_muc_ho_so"])
+    ho_so.mkdir(parents=True, exist_ok=True)
+    exe = tim_trinh_duyet(cfg)
+    if not exe:
+        return -1
+    p = subprocess.Popen([exe, f"--user-data-dir={ho_so}", "--no-first-run", "--no-default-browser-check",
+                          "--new-window", *cac_trang])
+    return p.wait()
+
+
 @contextmanager
 def mo(cfg: dict):
     from playwright.sync_api import sync_playwright
@@ -23,10 +46,9 @@ def mo(cfg: dict):
     ho_so.mkdir(parents=True, exist_ok=True)
     tham_so = dict(user_data_dir=str(ho_so), headless=bool(td.get("an_cua_so")), viewport=None,
                    locale="vi-VN", accept_downloads=True, args=["--start-maximized"])
-    for exe in (td.get("duong_dan"), *CHROME):  # Cốc Cốc -> Chrome -> Chromium dự phòng
-        if exe and Path(exe).exists():
-            tham_so["executable_path"] = exe
-            break
+    exe = tim_trinh_duyet(cfg)  # Cốc Cốc -> Chrome -> Chromium dự phòng
+    if exe:
+        tham_so["executable_path"] = exe
     with sync_playwright() as p:
         ctx = p.chromium.launch_persistent_context(**tham_so)
         ctx.set_default_timeout(30_000)

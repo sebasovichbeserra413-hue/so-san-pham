@@ -79,16 +79,28 @@ def chot_ca(bc, ngay: date):
     print(noi_dung)
 
 
-def lenh_dang_nhap(cfg):
-    from aff.trinh_duyet import mo
+TRANG_DANG_NHAP = {
+    "fb": "https://www.facebook.com/",
+    "rednote": None,  # lấy theo rednote.ten_mien
+    "zalo": "https://chat.zalo.me/",
+}
 
-    with mo(cfg) as ctx:
-        # Không mở Shopee: link Sub_ID tạo offline từ affiliate_id, không cần đăng nhập Shopee ở đây
-        for url in ("https://business.facebook.com/", cfg["rednote"].get("ten_mien", "https://www.xiaohongshu.com"),
-                    "https://chat.zalo.me/"):
+
+def lenh_dang_nhap(cfg, chon: str):
+    """Chỉ mở những trang được chọn. Không bao giờ mở Shopee (link Sub_ID không cần đăng nhập Shopee)."""
+    from aff.trinh_duyet import mo, mo_de_dang_nhap
+
+    ds = [x.strip().lower() for x in chon.split(",") if x.strip().lower() in TRANG_DANG_NHAP] or ["fb", "rednote"]
+    urls = [TRANG_DANG_NHAP[x] or cfg["rednote"].get("ten_mien", "https://www.xiaohongshu.com") for x in ds]
+    print(f"Mở trình duyệt riêng của công cụ để đăng nhập: {', '.join(ds)}")
+    print("Đăng nhập xong thì ĐÓNG cửa sổ trình duyệt đó để lưu phiên đăng nhập.")
+    if mo_de_dang_nhap(cfg, urls) >= 0:
+        print("Đã đóng trình duyệt — phiên đăng nhập đã được lưu.")
+        return
+    with mo(cfg) as ctx:  # máy không có Cốc Cốc/Chrome: dùng Chromium dự phòng
+        for url in urls:
             ctx.new_page().goto(url)
-        input("Đăng nhập Facebook (tài khoản quản lý Trang), Rednote, Zalo (quét QR) trên các tab vừa mở.\n"
-              "Xong thì quay lại đây bấm Enter để lưu phiên đăng nhập... ")
+        input("Đăng nhập xong thì bấm Enter tại đây... ")
 
 
 def lenh_cai_lich(cfg):
@@ -124,6 +136,7 @@ def main():
     ap.add_argument("--thu", action="store_true", help="chạy thử: không mở trình duyệt, không đăng, không gửi Zalo")
     ap.add_argument("--ngay", help="YYYY-MM-DD (mặc định: hôm nay / ca vừa kết thúc)")
     ap.add_argument("--khong-cho", action="store_true", help="dang-bai: bỏ qua thời gian chờ ngẫu nhiên")
+    ap.add_argument("--trang", default="fb,rednote", help="dang-nhap: fb,rednote,zalo (mặc định fb,rednote)")
     ap.add_argument("--ngach", default="EB", help="thu-nhanh: mã ngách")
     ap.add_argument("--san-pham", default="", help="thu-nhanh: tên sản phẩm (trống = chỉ video)")
     ap.add_argument("--tu-khoa", default="", help="thu-nhanh: từ khóa Rednote, cách nhau dấu phẩy")
@@ -133,7 +146,7 @@ def main():
     cfg = tai_cau_hinh()
 
     if a.lenh == "dang-nhap":
-        return lenh_dang_nhap(cfg)
+        return lenh_dang_nhap(cfg, a.trang)
     if a.lenh == "cai-lich":
         return lenh_cai_lich(cfg)
     if a.lenh == "thu-nhanh":
