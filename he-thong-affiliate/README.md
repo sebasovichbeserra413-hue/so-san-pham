@@ -27,6 +27,12 @@ Chạy trên laptop Windows. Dữ liệu và việc duyệt bài nằm trên Goo
 
    Tick ô **Chạy thử** để chạy mà không đăng thật.
 
+5. **Cập nhật bản mới:** bấm nút **⬇ Cập nhật bản mới** (góc trên tab Vận hành) hoặc bấm đúp `CAP_NHAT.bat`, rồi đóng và mở lại bảng điều khiển.
+   Công cụ tải bản mới nhất từ GitHub và **giữ nguyên** `config.yaml`, `du_lieu/` (gồm cả phiên đăng nhập), `nhap/`, `nhac_nen/`.
+   Thanh tiêu đề bảng điều khiển ghi số bản, để biết máy đang chạy bản nào.
+
+**Trình duyệt:** công cụ tự tìm Cốc Cốc ở `C:\Program Files\CocCoc`, `C:\Program Files (x86)\CocCoc` và `%LOCALAPPDATA%\CocCoc` (kiểu cài riêng cho người dùng). Nếu không thấy mới dùng Chrome.
+
 Các mục bên dưới mô tả cùng các bước đó nhưng làm bằng dòng lệnh, dành cho khi cần làm tay.
 
 ## 1. Cài đặt bằng dòng lệnh (làm 1 lần)
@@ -148,6 +154,7 @@ python run.py trang-thai          # xem bước nào đang khóa, hàng đợi h
 python run.py dung-thu video.mp4  # dựng thử 1 video để xem chất lượng
 python run.py xuat-link          # xuất file tạo link hàng loạt cho Shopee
 python run.py nhap-link          # nhập file link rút gọn trong nhap\\link_shopee
+python run.py cap-nhat           # tải bản mới nhất từ GitHub, giữ nguyên cấu hình + dữ liệu
 <lệnh> --thu                      # chạy thử: không mở trình duyệt, không đăng, không gửi Zalo
 ```
 

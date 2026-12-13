@@ -131,7 +131,7 @@ def main():
     ap = argparse.ArgumentParser(description="Hệ thống Shopee Affiliate → Rednote → Reels Facebook")
     ap.add_argument("lenh", choices=[
         "khoi-tao", "dang-nhap", "nhap-san-pham", "chuan-bi", "dang-bai", "theo-doi", "chot-ca", "chay-dem",
-        "dung-thu", "thu-nhanh", "xuat-link", "nhap-link", "tim-sp-api", "mo-khoa", "trang-thai", "cai-lich"])
+        "dung-thu", "thu-nhanh", "xuat-link", "nhap-link", "tim-sp-api", "cap-nhat", "mo-khoa", "trang-thai", "cai-lich"])
     ap.add_argument("tham_so", nargs="?", help="mo-khoa: tên bước | dung-thu: file video")
     ap.add_argument("--thu", action="store_true", help="chạy thử: không mở trình duyệt, không đăng, không gửi Zalo")
     ap.add_argument("--ngay", help="YYYY-MM-DD (mặc định: hôm nay / ca vừa kết thúc)")
@@ -145,6 +145,11 @@ def main():
     a = ap.parse_args()
     cfg = tai_cau_hinh()
 
+    if a.lenh == "cap-nhat":
+        from aff.cap_nhat import cap_nhat
+
+        cap_nhat()
+        return
     if a.lenh == "dang-nhap":
         return lenh_dang_nhap(cfg, a.trang)
     if a.lenh == "cai-lich":

@@ -18,7 +18,7 @@ import yaml
 GOC = Path(__file__).resolve().parent
 DU_LIEU = GOC / "du_lieu"
 CFG = GOC / "config.yaml"
-PHIEN_BAN = "13/12 - dang nhap rieng FB + Rednote"
+PHIEN_BAN = "13/12-b · có nút cập nhật"
 COC_COC = "C:/Program Files/CocCoc/Browser/Application/browser.exe"
 
 
@@ -162,6 +162,9 @@ class BangDieuKhien(tk.Tk):
         ttk.Checkbutton(tren, text="Chạy thử (không mở trình duyệt, không đăng, không gửi Zalo)",
                         variable=self.thu).pack(side="left")
         ttk.Button(tren, text="📄 Mở Google Sheet", command=self.mo_sheet).pack(side="right")
+        b = ttk.Button(tren, text="⬇ Cập nhật bản mới", command=self.cap_nhat)
+        b.pack(side="right", padx=6)
+        self.nut.append(b)
 
         nhom = [
             ("Chuẩn bị", [
@@ -298,6 +301,12 @@ class BangDieuKhien(tk.Tk):
 
         threading.Thread(target=viec, daemon=True).start()
 
+    def cap_nhat(self):
+        if messagebox.askyesno("Cập nhật", "Tải bản mới nhất từ GitHub?\n"
+                                           "Cấu hình, dữ liệu, file nhập và nhạc nền được GIỮ NGUYÊN."):
+            self.chay(["cap-nhat"], sau=lambda: messagebox.showinfo(
+                "Cập nhật xong", "Đã cập nhật. Hãy ĐÓNG bảng điều khiển rồi MỞ LẠI để dùng bản mới."))
+
     def mo_sheet(self):
         sid = str((doc_cfg().get("google_sheet") or {}).get("id", ""))
         if sid and not sid.startswith("SUA"):
@@ -422,7 +431,7 @@ class BangDieuKhien(tk.Tk):
         if self.dang_chay and self.dang_chay.poll() is None:
             messagebox.showwarning("Đang bận", "Đang có tác vụ chạy, đợi xong hoặc bấm 'Dừng tác vụ'.")
             return None
-        if not CFG.exists() and tham_so[0] not in ("dung-thu", "thu-nhanh"):
+        if not CFG.exists() and tham_so[0] not in ("dung-thu", "thu-nhanh", "cap-nhat"):
             messagebox.showwarning("Chưa cấu hình", "Vào tab 'Cài đặt lần đầu' và bấm '1. Lưu cấu hình' trước.")
             return None
         lenh = [python_chay(), "-u", str(GOC / "run.py"), *tham_so]

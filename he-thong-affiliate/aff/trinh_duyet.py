@@ -1,16 +1,22 @@
 """Mở Cốc Cốc (hoặc Chromium) bằng Playwright với hồ sơ riêng đã đăng nhập sẵn."""
 from __future__ import annotations
 
+import os
 import re
 from contextlib import contextmanager
 from pathlib import Path
 
 from .tienich import DU_LIEU, bay_gio, duong_dan
 
-
+_LOCAL = os.environ.get("LOCALAPPDATA", "")
+# Cốc Cốc (cài cho mọi người hoặc chỉ người dùng hiện tại) trước, rồi tới Chrome
 CHROME = [
+    "C:/Program Files/CocCoc/Browser/Application/browser.exe",
+    "C:/Program Files (x86)/CocCoc/Browser/Application/browser.exe",
+    f"{_LOCAL}/CocCoc/Browser/Application/browser.exe" if _LOCAL else "",
     "C:/Program Files/Google/Chrome/Application/chrome.exe",
     "C:/Program Files (x86)/Google/Chrome/Application/chrome.exe",
+    f"{_LOCAL}/Google/Chrome/Application/chrome.exe" if _LOCAL else "",
 ]
 
 
