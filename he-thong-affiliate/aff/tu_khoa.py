@@ -21,6 +21,11 @@ def chuan_ngach(ma: str) -> str:
 # (cụm tiếng Việt không dấu, từ khóa tiếng Trung để tìm video Rednote, ngách)
 TU_DIEN = [
     # ---- GD: gia dụng & đồ bếp
+    ("bo coc", "玻璃杯", "GD"), ("coc thuy tinh", "玻璃杯", "GD"), ("binh thuy tinh", "玻璃水壶", "GD"),
+    ("binh nuoc", "水壶", "GD"), ("bo ly", "玻璃杯", "GD"),
+    ("bot rang muoi", "调味料", "TP"), ("gia vi", "调味料", "TP"), ("cot mia", "甘蔗汁", "TP"),
+    ("nuoc cot", "饮品", "TP"), ("tra thao moc", "花草茶", "TP"),
+    ("dau dua", "椰子油", "MP"),
     ("noi chien khong dau", "空气炸锅", "GD"), ("noi chien", "空气炸锅", "GD"), ("noi lau", "电火锅", "GD"),
     ("noi com dien", "电饭煲", "GD"), ("noi com", "电饭煲", "GD"), ("noi ap suat", "高压锅", "GD"),
     ("noi chong dinh", "不粘锅", "GD"), ("chao chong dinh", "不粘锅", "GD"), ("chao", "炒锅", "GD"),

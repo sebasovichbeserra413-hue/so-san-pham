@@ -318,7 +318,7 @@ def test_file_lay_link_hang_loat(moi_truong, tmp_path):
         "Mã sản phẩm,Tên sản phẩm,Giá,Doanh thu,Tên cửa hàng,Tỉ lệ hoa hồng,Hoa hồng,Link sản phẩm,Link ưu đãi\n"
         "9281905841,\"Bộ Cây Lau Nhà Xoay 360 Độ, Chổi Lau Nhà Tự Vắt\",\"229,0k\",2k+,VClean,13%,₫29.770,"
         "https://shopee.vn/product/11212739/9281905841,https://s.shopee.vn/AbCdEf\n"
-        "4919536795,Bột Rang Muối Hạnh Gà 500gr,\"50,8k\",20k+,Hạnh Gà,18%,₫9.149,"
+        "4919536795,Pin Sạc Dự Phòng 5000mAh,\"50,8k\",20k+,Hạnh Gà,18%,₫9.149,"
         "https://shopee.vn/product/50421059/4919536795,https://s.shopee.vn/5Aumxsaozv\n"
         "27756989145,Nước xả vải siêu đậm đặc,\"89,0k\",600k+,Sạch Tinh Tươm,12%,₫10.680,"
         "https://shopee.vn/product/716353758/27756989145,https://s.shopee.vn/4fyWMxcj0m\n", encoding="utf-8-sig")
@@ -330,7 +330,7 @@ def test_file_lay_link_hang_loat(moi_truong, tmp_path):
     assert "50421059_4919536795" not in sp                    # đạt lọc nhưng không thuộc ngách -> không cho Page
     ngay = kho.doc(shopee.ten_tab_ngay())
     # thứ tự ngách: Gia dụng (nước xả - tái mua) -> Trang trí & dọn dẹp Tết (cây lau nhà) -> Khác
-    assert [d["Tên ngắn"][:6] for d in ngay] == ["Nước x", "Bộ Cây", "Bột Ra"]
+    assert [d["Tên ngắn"][:6] for d in ngay] == ["Nước x", "Bộ Cây", "Pin Sạ"]
     assert [d["STT"] for d in ngay] == ["1", "2", "3"] and ngay[2]["Ngách"] == "Khác"
     assert ngay[0]["Tái mua"].startswith("♻") and not ngay[1]["Tái mua"]
     assert ngay[1]["Link ưu đãi"] == "https://s.shopee.vn/AbCdEf" and ngay[1]["Test live"] == "FALSE"
@@ -421,3 +421,16 @@ def test_do_vi_tri_chu(tmp_path):
     (x1, y1, w1, h1), (x2, y2, w2, h2) = sorted(o, key=lambda v: v[1])
     assert 150 < y1 < 260 and h1 < 200 and w1 < 1000       # tiêu đề ~ y=225 trên khung 1080x1920
     assert 1450 < y2 < 1560 and h2 < 150 and w2 < 1000     # phụ đề ~ y=1530
+
+
+def test_apps_script_giu_nguyen_chu():
+    from aff import apps_script as a
+
+    assert a.chu_an_toan("01") == "'01" and a.chu_an_toan("2026-12-14") == "'2026-12-14"
+    assert a.chu_an_toan("=1+1") == "'=1+1" and a.chu_an_toan("Áo dài") == "Áo dài"
+    assert a.chu_an_toan(89000) == 89000 and a.chu_an_toan("TRUE") is True and a.chu_an_toan(None) == ""
+    ma = a.tao_ma_bi_mat()
+    nguon = a.ma_nguon(ma)
+    assert f"const MA = '{ma}';" in nguon and "__MA_BI_MAT__" not in nguon
+    for ham in ("khoi_tao", "dam_bao_tab", "ghi_lai", "doc", "them", "sua"):
+        assert f"function {ham}(" in nguon

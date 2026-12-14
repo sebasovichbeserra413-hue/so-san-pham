@@ -5,7 +5,9 @@
 
 google_sheet:
   id: "SUA_ID_GOOGLE_SHEET"            # SỬA: đoạn mã giữa /d/ và /edit trong link Google Sheet
-  file_khoa: "du_lieu/google_key.json" # file JSON của service account (xem README mục 2)
+  apps_script: ""                      # link Ứng dụng web Apps Script (cách dễ, KHÔNG cần file khóa) — xem README 0a
+  ma_bi_mat: ""                        # tự tạo khi bấm "Lấy mã Apps Script"
+  file_khoa: "du_lieu/google_key.json" # cách cũ: file JSON của service account (bỏ trống apps_script mới dùng)
   che_do_cuc_bo: false                 # true = lưu CSV trong du_lieu/sheet_cuc_bo (chạy thử không cần Google)
 
 trinh_duyet:

@@ -305,16 +305,77 @@ class KhoGoogle:
             self._bang(tab).batch_update(du_lieu[i:i + 400], value_input_option="RAW")
 
 
+class KhoAppsScript:
+    """Ghi Google Sheet qua Apps Script dán trong chính Sheet (không cần file khóa)."""
+
+    def __init__(self, url: str, ma_bi_mat: str):
+        from . import apps_script
+
+        self._as = apps_script
+        self.url, self.ma = url.strip(), ma_bi_mat
+        self._td: dict[str, list[str]] = {}
+
+    def _goi(self, lenh, **ts):
+        return self._as.goi(self.url, self.ma, lenh, **ts)
+
+    def _gt(self, v):
+        return self._as.chu_an_toan(_gia_tri(v))
+
+    def kiem_tra(self) -> str:
+        return self._goi("kiem_tra")
+
+    def khoi_tao(self):
+        self._goi("khoi_tao", tab=TAB, o_tick=O_TICK)
+
+    def dam_bao_tab(self, tab, cot: list[str]):
+        self._goi("dam_bao_tab", tab=tab, cot=list(cot))
+        self._td.setdefault(tab, list(cot))
+
+    def ghi_lai(self, tab, cot: list[str], dong: list[dict], o_tick=(), rong=None, mau_nhom=()):
+        self._goi("ghi_lai", tab=tab, cot=list(cot), dong=[[self._gt(d.get(c, "")) for c in cot] for d in dong],
+                  o_tick=list(o_tick), rong=rong or {}, mau_nhom=[list(m) for m in mau_nhom])
+        self._td[tab] = list(cot)
+
+    def doc(self, tab) -> list[dict]:
+        gt = self._goi("doc", tab=tab) or []
+        if not gt:
+            return []
+        td = gt[0]
+        self._td[tab] = td
+        kq = []
+        for i, hang in enumerate(gt[1:]):
+            if not any(str(x).strip() for x in hang):
+                continue
+            d = {c: (hang[j] if j < len(hang) else "") for j, c in enumerate(td) if c}
+            d["_dong"] = i + 2
+            kq.append(d)
+        return kq
+
+    def them(self, tab, dong: list[dict]):
+        if dong:
+            self._goi("them", tab=tab, dong=[{c: self._gt(v) for c, v in d.items() if not c.startswith("_")}
+                                             for d in dong])
+
+    def sua(self, tab, cot_khoa: str, thay_doi: dict):
+        if thay_doi:
+            self._goi("sua", tab=tab, cot_khoa=cot_khoa,
+                      thay_doi={str(k): {c: self._gt(v) for c, v in m.items()} for k, m in thay_doi.items()})
+
+
 def mo_kho(cfg: dict):
     g = cfg["google_sheet"]
     if g.get("che_do_cuc_bo"):
         return KhoCucBo()
+    if str(g.get("apps_script") or "").strip():
+        if not g.get("ma_bi_mat"):
+            raise RuntimeError("Thiếu mã bí mật Apps Script: bấm lại 'Lấy mã Apps Script' ở tab 'Cài đặt lần đầu'.")
+        return KhoAppsScript(g["apps_script"], g["ma_bi_mat"])
     khoa = duong_dan(g["file_khoa"])
     if not khoa.exists():
         raise RuntimeError(
-            f"Chưa có file khóa Google ({khoa}). Vào tab 'Cài đặt lần đầu' → ô 'File khóa Google' → bấm "
-            "'Chọn file…' để chọn file .json tải từ Google Cloud (tài khoản dịch vụ), rồi bấm '1. Lưu cấu hình'. "
-            "Nút 'Thử nhanh Rednote' không cần file này.")
+            "Chưa kết nối Google Sheet. Cách dễ nhất (không cần file khóa): tab 'Cài đặt lần đầu' → bấm "
+            "'Lấy mã Apps Script' và làm theo hướng dẫn, rồi dán link Ứng dụng web vào ô 'Link Apps Script' → "
+            "'1. Lưu cấu hình'. Nút 'Thử nhanh Rednote' và 'Gom video theo chủ đề' không cần Sheet.")
     if str(g.get("id", "")).startswith("SUA") or not str(g.get("id", "")).strip():
         raise RuntimeError("Chưa điền link Google Sheet ở tab 'Cài đặt lần đầu'.")
     return KhoGoogle(g["id"], khoa)

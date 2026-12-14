@@ -35,7 +35,23 @@ Chạy trên laptop Windows. Dữ liệu và việc duyệt bài nằm trên Goo
 
 Các mục bên dưới mô tả cùng các bước đó nhưng làm bằng dòng lệnh, dành cho khi cần làm tay.
 
-### 0a. Tạo file khóa Google (làm 1 lần, khoảng 10 phút)
+### 0a. Kết nối Google Sheet KHÔNG cần file khóa (khuyên dùng, khoảng 3 phút)
+
+1. Tab **Cài đặt lần đầu** → dán link Google Sheet vào ô đầu tiên → bấm **Lấy mã Apps Script…**. Công cụ chép sẵn đoạn mã vào bộ nhớ tạm và mở Google Sheet.
+2. Trong Google Sheet: menu **Tiện ích mở rộng → Apps Script**. Xóa hết chữ có sẵn, **Ctrl+V** để dán, bấm **Lưu** (💾).
+3. Bấm **Triển khai → Tùy chọn triển khai mới** → bánh răng ⚙ → **Ứng dụng web**.
+   - *Thực thi với tư cách*: **Tôi**.
+   - *Người có quyền truy cập*: **Bất kỳ ai**.
+   - Bấm **Triển khai**.
+4. Bấm **Cấp quyền truy cập** → chọn Gmail của bạn. Nếu hiện *"Google chưa xác minh ứng dụng này"*: **Nâng cao → Đi tới … (không an toàn) → Cho phép**. Đây là mã của chính bạn, chỉ ghi vào Sheet này.
+5. Bấm **Sao chép** ở dòng *URL ứng dụng web* (link kết thúc bằng `/exec`), dán vào ô **Link Apps Script** → **1. Lưu cấu hình** → **2. Kiểm tra máy**. Thấy *"kết nối được Google Sheet … (qua Apps Script)"* là xong. Sau đó bấm **3. Tạo các tab trên Sheet**.
+
+Giữ kín link `/exec`: ai có link này kèm mã bí mật mới ghi được vào Sheet. Mã bí mật nằm trong `config.yaml` (`ma_bi_mat`), đoạn mã vừa dán đã có sẵn mã đó.
+Sửa đoạn mã sau này: phải **Triển khai → Quản lý các bản triển khai → ✏ → Phiên bản: Mới → Triển khai** thì mới có hiệu lực (link giữ nguyên).
+
+### 0a-2. Cách cũ: tạo file khóa Google (khoảng 10 phút)
+
+Chỉ cần khi không dùng Apps Script. Ô *Link Apps Script* phải để trống.
 
 File khóa giúp công cụ được phép ghi vào Google Sheet của bạn. Nút **Thử nhanh Rednote** và **Gom video theo chủ đề** không cần file này.
 

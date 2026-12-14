@@ -18,7 +18,7 @@ import yaml
 GOC = Path(__file__).resolve().parent
 DU_LIEU = GOC / "du_lieu"
 CFG = GOC / "config.yaml"
-PHIEN_BAN = "15/12-a · mờ chữ gọn, chờ đăng nhập Rednote, đổi nick FB"
+PHIEN_BAN = "15/12-b · nối Google Sheet không cần file khóa"
 COC_COC = "C:/Program Files/CocCoc/Browser/Application/browser.exe"
 
 
@@ -118,11 +118,17 @@ class BangDieuKhien(tk.Tk):
         ttk.Label(f, text="Thông tin cấu hình", style="TieuDe.TLabel").grid(row=0, column=0, columnspan=4, sticky="w")
         sid = str(g.get("id", ""))
         o_nhap(1, "Link hoặc ID Google Sheet", "sheet", "" if sid.startswith("SUA") else sid, "dán cả link cũng được")
-        o_nhap(2, "File khóa Google (.json)", "khoa", "", "", ("Chọn file…", self.chon_khoa))
+        o_nhap(2, "Link Apps Script (kết nối Sheet)", "apps", g.get("apps_script", ""), "",
+               ("Lấy mã Apps Script…", self.lay_ma_apps_script))
+        o_ket_noi = ttk.Frame(f)
+        o_ket_noi.grid(row=2, column=3, sticky="w")
         da_co_khoa = (DU_LIEU / "google_key.json").exists()
-        self.nhan_khoa = ttk.Label(f, text="✅ đã có file khóa" if da_co_khoa else "⚠ chưa có file khóa",
-                                   foreground="#0a7" if da_co_khoa else "#c60")
-        self.nhan_khoa.grid(row=2, column=3, sticky="w")
+        co_apps = bool(str(g.get("apps_script", "")).strip())
+        self.nhan_khoa = ttk.Label(o_ket_noi, text="✅ đã kết nối kiểu Apps Script" if co_apps else
+                                   ("✅ đã có file khóa" if da_co_khoa else "⚠ chưa kết nối"),
+                                   foreground="#0a7" if (co_apps or da_co_khoa) else "#c60")
+        self.nhan_khoa.pack(side="left")
+        ttk.Button(o_ket_noi, text="hoặc file khóa…", command=self.chon_khoa).pack(side="left", padx=6)
         aid = str(s.get("affiliate_id", ""))
         o_nhap(3, "Shopee Affiliate ID", "aff", "" if aid.startswith("SUA") else aid, "affiliate.shopee.vn > Tài khoản")
         nhom = str(z.get("ten_nhom", ""))
@@ -227,12 +233,43 @@ class BangDieuKhien(tk.Tk):
             ttk.Button(duoi, text=chu, command=lambda p=p: mo_thu_muc(p)).pack(side="left", padx=3)
 
     # ------------------------------------------------------------------ hành động
+    def lay_ma_apps_script(self):
+        """Tạo mã bí mật + đoạn Apps Script, chép vào bộ nhớ tạm, mở Google Sheet và hướng dẫn từng bước."""
+        sys.path.insert(0, str(GOC))
+        from aff import apps_script
+
+        c = doc_cfg()
+        g = c.setdefault("google_sheet", {})
+        if not g.get("ma_bi_mat"):
+            g["ma_bi_mat"] = apps_script.tao_ma_bi_mat()
+            ghi_cfg(c)
+        ma = apps_script.ma_nguon(g["ma_bi_mat"])
+        DU_LIEU.mkdir(exist_ok=True)
+        (DU_LIEU / "apps_script_cau_noi.gs").write_text(ma, encoding="utf-8")
+        self.clipboard_clear()
+        self.clipboard_append(ma)
+        sheet = self.o["sheet"].get().strip()
+        if "/d/" in sheet:
+            sheet = sheet.split("/d/")[1].split("/")[0]
+        if sheet and not sheet.startswith("SUA"):
+            webbrowser.open(f"https://docs.google.com/spreadsheets/d/{sheet}/edit")
+        messagebox.showinfo("Kết nối Google Sheet bằng Apps Script (không cần file khóa)", (
+            "Đã CHÉP SẴN đoạn mã vào bộ nhớ tạm (bản lưu: du_lieu\\apps_script_cau_noi.gs).\n\n"
+            "1. Mở Google Sheet của bạn → menu Tiện ích mở rộng → Apps Script.\n"
+            "2. Xóa hết chữ có sẵn trong khung soạn, bấm Ctrl+V để dán, rồi bấm biểu tượng Lưu (💾).\n"
+            "3. Bấm nút Triển khai (góc phải trên) → Tùy chọn triển khai mới → bấm bánh răng ⚙ → chọn Ứng dụng web.\n"
+            "4. 'Thực thi với tư cách': Tôi. 'Người có quyền truy cập': Bất kỳ ai. → bấm Triển khai.\n"
+            "5. Bấm Cấp quyền truy cập → chọn Gmail của bạn. Nếu hiện 'Google chưa xác minh ứng dụng này': "
+            "bấm Nâng cao → Đi tới … (không an toàn) → Cho phép. (Đây là mã của chính bạn, chỉ ghi vào Sheet này.)\n"
+            "6. Bấm Sao chép ở dòng 'URL ứng dụng web' (link kết thúc bằng /exec), dán vào ô 'Link Apps Script' "
+            "→ bấm 1. Lưu cấu hình → 2. Kiểm tra máy.\n\n"
+            "Giữ kín link này. Nếu lỡ lộ: bấm lại 'Lấy mã Apps Script' sau khi xóa dòng ma_bi_mat trong config.yaml."))
+
     def chon_khoa(self):
         f = filedialog.askopenfilename(title="Chọn file khóa JSON của Google", filetypes=[("JSON", "*.json")])
         if f:
             DU_LIEU.mkdir(exist_ok=True)
             shutil.copy(f, DU_LIEU / "google_key.json")
-            self.o["khoa"].set(f)
             self.nhan_khoa.configure(text="✅ đã có file khóa", foreground="#0a7")
             try:
                 import json
@@ -261,10 +298,18 @@ class BangDieuKhien(tk.Tk):
         except ValueError:
             messagebox.showerror("Sai ngày", "Ngày bắt đầu phải dạng YYYY-MM-DD, ví dụ 2026-12-15")
             return False
-        thieu = [t for t, k in [("Google Sheet", sheet), ("Shopee Affiliate ID", self.o["aff"].get().strip()),
+        thieu = [t for t, k in [("Link Google Sheet", sheet), ("Shopee Affiliate ID", self.o["aff"].get().strip()),
                                 ("Tên nhóm Zalo", self.o["zalo"].get().strip())] if not k]
         c = doc_cfg()
         c.setdefault("google_sheet", {})["id"] = sheet
+        apps = self.o["apps"].get().strip()
+        if apps and not (apps.startswith("https://script.google.com/") and apps.rstrip("/").endswith("/exec")):
+            messagebox.showerror("Sai link Apps Script", "Link Apps Script phải dạng https://script.google.com/macros/s/…/exec "
+                                 "(lấy ở dòng 'URL ứng dụng web' sau khi Triển khai).")
+            return False
+        c["google_sheet"]["apps_script"] = apps
+        if apps:
+            self.nhan_khoa.configure(text="✅ đã kết nối kiểu Apps Script", foreground="#0a7")
         c.setdefault("shopee", {})["affiliate_id"] = self.o["aff"].get().strip()
         c.setdefault("zalo", {})["ten_nhom"] = self.o["zalo"].get().strip()
         c.setdefault("lich_dang", {})["ngay_bat_dau"] = ngay
@@ -304,7 +349,12 @@ class BangDieuKhien(tk.Tk):
                     dong(False, f"{ten} — chạy lại CAI_DAT.bat")
             c = doc_cfg()
             dong(CFG.exists(), "file cấu hình (bấm '1. Lưu cấu hình')")
-            dong((DU_LIEU / "google_key.json").exists(), "file khóa Google")
+            gs = c.get("google_sheet") or {}
+            co_apps = bool(str(gs.get("apps_script") or "").strip())
+            dong(co_apps or (DU_LIEU / "google_key.json").exists(),
+                 "kết nối Sheet: " + ("Apps Script" if co_apps else "file khóa Google"
+                                      if (DU_LIEU / "google_key.json").exists() else
+                                      "chưa có — bấm 'Lấy mã Apps Script…'"))
             cc = (c.get("trinh_duyet") or {}).get("duong_dan", "")
             dong(not cc or Path(cc).exists(), f"Cốc Cốc: {cc or 'dùng Chromium dự phòng'}")
             if sys.platform == "win32":
@@ -314,7 +364,15 @@ class BangDieuKhien(tk.Tk):
                                    creationflags=0x08000000)
                 dong("vi-VN" in r.stdout, "giọng đọc tiếng Việt trong Windows"
                      + ("" if "vi-VN" in r.stdout else " — chưa có, sẽ dùng giọng edge online"))
-            if (DU_LIEU / "google_key.json").exists() and (c.get("google_sheet") or {}).get("id"):
+            if co_apps:
+                try:
+                    sys.path.insert(0, str(GOC))
+                    from aff.kho import KhoAppsScript
+                    ten = KhoAppsScript(gs["apps_script"], gs.get("ma_bi_mat", "")).kiem_tra()
+                    dong(True, f"kết nối được Google Sheet '{ten}' (qua Apps Script)")
+                except Exception as e:
+                    dong(False, f"kết nối Google Sheet lỗi: {str(e)[:250]}")
+            elif (DU_LIEU / "google_key.json").exists() and (c.get("google_sheet") or {}).get("id"):
                 try:
                     sys.path.insert(0, str(GOC))
                     from aff.kho import KhoGoogle
