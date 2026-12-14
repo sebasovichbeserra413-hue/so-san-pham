@@ -410,8 +410,15 @@ def chay(cfg: dict, so_moi_chu_de: int = 10, so_ngay: int = 60, tim_min: int = 1
                     if not d:
                         tk["không đọc được dữ liệu bài (Rednote đổi giao diện?)"] += 1
                         continue
-                    if d.get("type") != "video" or not d.get("url"):
-                        tk["bỏ: không phải video / không lấy được link video"] += 1
+                    if d.get("type") != "video" and not d.get("co_video"):
+                        tk["bỏ: bài ảnh (không phải video)"] += 1
+                        continue
+                    if not d.get("url"):
+                        tk["bỏ: là video nhưng không lấy được link tải"] += 1
+                        if tk["bỏ: là video nhưng không lấy được link tải"] <= 3:   # ghi mẫu để biết Rednote đổi gì
+                            nk.canh("gom_chu_de", f"Mẫu bài không lấy được link video: {b['href'][:90]} · "
+                                                  f"type={d.get('type')} · số luồng video={d.get('cac_luong')} · "
+                                                  f"các khóa={d.get('cac_khoa')} {chup_loi(page, 'bai_khong_co_link')}")
                         continue
                     ngay = datetime.fromtimestamp(int(d["time"]) / 1000) if d.get("time") else None
                     if ngay and ngay < moc:

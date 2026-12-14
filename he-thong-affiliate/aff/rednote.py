@@ -29,18 +29,28 @@ JS_DS_BAI = """() => [...document.querySelectorAll('section.note-item, div.note-
   return a ? {href: a.href, video: !!s.querySelector('.play-icon, [class*="play"], svg.play')} : null;
 }).filter(Boolean)"""
 
-# Đọc chi tiết bài từ dữ liệu trang
+# Đọc chi tiết bài từ dữ liệu trang. Link video lấy lần lượt từ: luồng h264/h265/av1, khóa video gốc, thẻ <video>.
 JS_CHI_TIET = """() => {
   const s = window.__INITIAL_STATE__; if (!s || !s.note) return null;
-  let m = s.note.noteDetailMap; m = (m && (m._rawValue || m._value)) || m || {};
+  const g = v => (v && typeof v === 'object' && ('_rawValue' in v || '_value' in v)) ? (v._rawValue ?? v._value) : v;
+  const m = g(s.note.noteDetailMap) || {};
   const k = Object.keys(m).find(x => m[x] && m[x].note && m[x].note.noteId); if (!k) return null;
   const n = m[k].note, v = n.video || {}, st = ((v.media || {}).stream) || {};
-  const h = (st.h264 || [])[0] || (st.h265 || [])[0] || (st.av1 || [])[0] || {};
-  return {id: n.noteId, type: n.type, title: n.title || '', desc: n.desc || '', time: n.time || 0,
-          likes: (n.interactInfo || {}).likedCount || '0', user: (n.user || {}).nickname || '',
-          url: h.masterUrl || (h.backupUrls || [])[0] || '', dur: (v.capa || {}).duration || 0};
+  const ds = [...(st.h264 || []), ...(st.h265 || []), ...(st.av1 || []), ...(st.h266 || [])];
+  let url = '';
+  for (const h of ds) { url = h.masterUrl || (h.backupUrls || [])[0] || ''; if (url) break; }
+  const khoa = ((v.consumer || {}).originVideoKey) || '';
+  if (!url && khoa) url = 'https://sns-video-bd.xhscdn.com/' + khoa;
+  const el = document.querySelector('video');
+  const src = el && /^https?:/.test(el.currentSrc || '') ? el.currentSrc : '';
+  return {id: n.noteId, type: n.type || (n.video ? 'video' : ''), co_video: !!n.video, title: n.title || '', desc: n.desc || '',
+          time: n.time || 0, likes: (n.interactInfo || {}).likedCount || '0', user: (n.user || {}).nickname || '',
+          url: url || src, dur: (v.capa || {}).duration || 0, cac_khoa: Object.keys(n).join(',').slice(0, 200),
+          cac_luong: ds.length};
 }"""
 
+# Bấm phát (tắt tiếng) để trình duyệt chịu tải video khi dữ liệu trang không có sẵn link
+JS_PHAT = """() => { const v = document.querySelector('video'); if (v) { v.muted = true; v.play().catch(() => {}); } }"""
 
 # Trạng thái đăng nhập: đọc dữ liệu trang + thanh bên (mục "Tôi/我" chỉ có khi đã đăng nhập)
 JS_DANG_NHAP = """() => {
@@ -121,7 +131,8 @@ def chi_tiet(page, link: str) -> dict | None:
 
     def nghe(resp):
         u = resp.url
-        if ".mp4" in u and ("xhscdn" in u or "sns-video" in u):
+        loai = (resp.headers.get("content-type") or "") if hasattr(resp, "headers") else ""
+        if ("xhscdn" in u or "sns-video" in u) and (".mp4" in u or loai.startswith("video/")):
             bat_duoc.append(u)
 
     page.on("response", nghe)
@@ -129,6 +140,10 @@ def chi_tiet(page, link: str) -> dict | None:
         page.goto(link, wait_until="domcontentloaded")
         time.sleep(4)
         d = page.evaluate(JS_CHI_TIET)
+        if d and d.get("co_video") and not d.get("url"):
+            page.evaluate(JS_PHAT)
+            time.sleep(3)
+            d = page.evaluate(JS_CHI_TIET) or d
     finally:
         page.remove_listener("response", nghe)
     if not d:
