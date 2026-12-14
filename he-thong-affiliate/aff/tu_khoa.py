@@ -26,6 +26,7 @@ TU_DIEN = [
     ("bot rang muoi", "调味料", "TP"), ("gia vi", "调味料", "TP"), ("cot mia", "甘蔗汁", "TP"),
     ("nuoc cot", "饮品", "TP"), ("tra thao moc", "花草茶", "TP"),
     ("dau dua", "椰子油", "MP"),
+    ("sap giu am", "宝宝护肤", "TE"), ("dau tram", "宝宝护理", "TE"), ("kem chong ham", "护臀膏", "TE"),
     ("noi chien khong dau", "空气炸锅", "GD"), ("noi chien", "空气炸锅", "GD"), ("noi lau", "电火锅", "GD"),
     ("noi com dien", "电饭煲", "GD"), ("noi com", "电饭煲", "GD"), ("noi ap suat", "高压锅", "GD"),
     ("noi chong dinh", "不粘锅", "GD"), ("chao chong dinh", "不粘锅", "GD"), ("chao", "炒锅", "GD"),
