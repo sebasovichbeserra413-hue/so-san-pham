@@ -148,7 +148,7 @@ THU_MUC = DU_LIEU / "gom_chu_de"
 FILE_KENH = THU_MUC / "kenh.csv"
 FILE_DA_TAI = THU_MUC / "da_tai.csv"
 FILE_DAN_TAY = GOC / "nhap" / "kenh_rednote.txt"
-COT_KENH = ["Link kênh", "Tên kênh", "Chủ đề", "Cách xếp", "Điểm", "Lần quét"]
+COT_KENH = ["Link kênh", "Tên kênh", "Chủ đề", "Cách xếp", "Điểm", "Lần quét", "Link mở"]
 
 JS_LINK_HO_SO_MINH = """() => {
   const ds = [...document.querySelectorAll('a[href*="/user/profile/"]')];
@@ -209,42 +209,100 @@ def doc_dan_tay() -> dict[str, str]:
     return kq
 
 
+def tim_nguoi_dung_json(j, kq: dict, sau=0):
+    """Tìm trong dữ liệu JSON mọi đối tượng giống 1 tài khoản (có user_id + nickname) -> kq[user_id] = {...}."""
+    if sau > 8:
+        return
+    if isinstance(j, dict):
+        uid = j.get("user_id") or j.get("userid") or j.get("userId")
+        ten = j.get("nickname") or j.get("nick_name") or j.get("nickName")
+        if isinstance(uid, str) and re.fullmatch(r"[0-9a-f]{20,32}", uid) and isinstance(ten, str) and ten:
+            kq.setdefault(uid, {"ten": ten, "token": j.get("xsec_token") or j.get("xsecToken") or ""})
+        for v in j.values():
+            tim_nguoi_dung_json(v, kq, sau + 1)
+    elif isinstance(j, list):
+        for v in j:
+            tim_nguoi_dung_json(v, kq, sau + 1)
+
+
+def loc_theo_ten_tren_man_hinh(nguoi: dict, van_ban: str) -> dict:
+    """Chỉ giữ tài khoản có tên thật sự hiện trong danh sách trên màn hình (loại dữ liệu lẫn từ nơi khác)."""
+    return {u: v for u, v in nguoi.items() if v["ten"] in van_ban}
+
+
 def lay_kenh_dang_follow(page, trang_chu: str, nk) -> list[dict]:
-    """Mở hồ sơ của chính mình -> bấm 'Đang follow (关注)' -> cuộn danh sách -> lấy link kênh."""
+    """Mở hồ sơ của chính mình -> bấm 'Đang theo dõi' -> cuộn danh sách -> lấy kênh.
+    Các dòng trong hộp thoại KHÔNG phải link <a>, nên đọc từ dữ liệu mà web Rednote tải về khi cuộn danh sách."""
     ma_minh = rednote.cho_dang_nhap(page, trang_chu, nk) or ""
     link_minh = f"{trang_chu}/user/profile/{ma_minh}" if ma_minh else page.evaluate(JS_LINK_HO_SO_MINH)
     if not link_minh:
         nk.canh("gom_chu_de", "Đã vào Rednote nhưng không tìm thấy trang cá nhân của bạn để đọc danh sách follow. "
                               f"Hãy dán link các kênh vào {FILE_DAN_TAY}. {chup_loi(page, 'rednote_ho_so')}")
         return []
-    page.goto(link_minh, wait_until="domcontentloaded")
-    time.sleep(4)
-    ma_minh = ma_minh or link_minh.split("/user/profile/")[1].split("?")[0]
-    for chu in ("关注", "Following", "Đang theo dõi"):
-        nut = page.locator(".user-interactions >> text=" + chu).first
-        if nut.count() == 0:
-            nut = page.get_by_text(chu, exact=True).first
-        if nut.count():
-            try:
-                nut.click(timeout=5000)
-                break
-            except Exception:  # noqa: BLE001
-                continue
-    time.sleep(3)
-    kenh: dict[str, dict] = {}
-    for _ in range(40):  # cuộn danh sách đang follow
-        for k in page.evaluate(JS_DS_KENH):
-            if ma_minh not in k["href"] and k["href"] not in kenh:
-                kenh[k["href"]] = k
-        page.mouse.wheel(0, 2000)
+    nguoi: dict[str, dict] = {}
+    cho_bat = [False]
+
+    def nghe(resp):
+        if not cho_bat[0]:
+            return
         try:
-            page.locator("[class*='follow'] [class*='list'], .user-list, [role='dialog']").first.evaluate(
-                "e => e.scrollBy(0, 2000)")
+            if "json" not in (resp.headers.get("content-type") or "") or re.search(
+                    r"homefeed|search|comment|/note|feed", resp.url):
+                return
+            tim_nguoi_dung_json(resp.json(), nguoi)
         except Exception:  # noqa: BLE001
             pass
-        time.sleep(1.2)
+
+    page.on("response", nghe)
+    try:
+        page.goto(link_minh, wait_until="domcontentloaded")
+        time.sleep(4)
+        ma_minh = ma_minh or link_minh.split("/user/profile/")[1].split("?")[0]
+        cho_bat[0] = True
+        da_bam = False
+        for chu in ("Đang theo dõi", "关注", "Following"):
+            for nut in (page.locator(".user-interactions").get_by_text(chu, exact=True).first,
+                        page.get_by_text(chu, exact=True).first):
+                try:
+                    if nut.count():
+                        nut.click(timeout=5000)
+                        da_bam = True
+                        break
+                except Exception:  # noqa: BLE001
+                    continue
+            if da_bam:
+                break
+        time.sleep(3)
+        rong, cao = page.evaluate("[window.innerWidth, window.innerHeight]")
+        khong_moi = 0
+        for _ in range(80):                         # cuộn danh sách tới khi không ra thêm ai
+            truoc = len(nguoi)
+            page.mouse.move(rong / 2, cao * 0.62)   # lăn chuột đúng trên hộp thoại
+            page.mouse.wheel(0, 1800)
+            time.sleep(1.3)
+            khong_moi = khong_moi + 1 if len(nguoi) == truoc else 0
+            if khong_moi >= 4 and nguoi:
+                break
+            if khong_moi >= 8:
+                break
+        van_ban = page.evaluate("document.body.innerText")
+    finally:
+        cho_bat[0] = False
+        page.remove_listener("response", nghe)
+    nguoi.pop(ma_minh, None)
+    nguoi = loc_theo_ten_tren_man_hinh(nguoi, van_ban)
+    kenh: dict[str, dict] = {}
+    for uid, v in nguoi.items():
+        href = f"{trang_chu}/user/profile/{uid}"
+        mo = href + (f"?xsec_token={v['token']}&xsec_source=pc_user" if v["token"] else "")
+        kenh[href] = {"href": href, "mo": mo, "ten": v["ten"]}
+    for k in page.evaluate(JS_DS_KENH):             # phòng khi có dòng là link thật
+        h = k["href"].split("?")[0]
+        if ma_minh not in h and h not in kenh:
+            kenh[h] = {"href": h, "mo": k["href"], "ten": k.get("ten", "")}
+    nk.tin("gom_chu_de", f"Đọc được {len(kenh)} kênh đang theo dõi.")
     if len(kenh) < 2:
-        nk.canh("gom_chu_de", "Web Rednote không hiện danh sách đang follow. Hãy dán link các kênh vào "
+        nk.canh("gom_chu_de", "Không đọc được danh sách đang theo dõi. Hãy dán link các kênh vào "
                               f"{FILE_DAN_TAY} (mỗi dòng 1 link, có thể thêm ' | Tip make up'). "
                               f"{chup_loi(page, 'rednote_follow_list')}")
     return list(kenh.values())
@@ -253,12 +311,18 @@ def lay_kenh_dang_follow(page, trang_chu: str, nk) -> list[dict]:
 def cap_nhat_kenh(page, trang_chu: str, nk, quet_lai: bool = False) -> list[dict]:
     cu = {k["Link kênh"]: k for k in _doc_csv(FILE_KENH)}
     dan = doc_dan_tay()
-    moi = {k["href"]: k.get("ten", "") for k in lay_kenh_dang_follow(page, trang_chu, nk)}
+    lay = lay_kenh_dang_follow(page, trang_chu, nk)
+    moi = {k["href"]: k.get("ten", "") for k in lay}
+    link_mo = {k["href"]: k.get("mo", "") for k in lay}
     for link in dan:
         moi.setdefault(link, "")
     for link, ten in moi.items():
         k = cu.setdefault(link, {"Link kênh": link, "Tên kênh": ten, "Chủ đề": "", "Cách xếp": "", "Điểm": "",
                                  "Lần quét": ""})
+        if link_mo.get(link):
+            k["Link mở"] = link_mo[link]
+        if ten and not k.get("Tên kênh"):
+            k["Tên kênh"] = ten
         if dan.get(link):                                      # chủ đề ghi trong file dán tay
             k["Chủ đề"], k["Cách xếp"] = ten_chu_de(dan[link]), "tay"
     for k in cu.values():
@@ -268,7 +332,7 @@ def cap_nhat_kenh(page, trang_chu: str, nk, quet_lai: bool = False) -> list[dict
             continue
         try:
             nghi([3, 6])
-            page.goto(k["Link kênh"], wait_until="domcontentloaded")
+            page.goto(k.get("Link mở") or k["Link kênh"], wait_until="domcontentloaded")
             time.sleep(4)
             tt = page.evaluate(JS_THONG_TIN_KENH)
             ma, diem = phan_loai(" ".join([tt.get("ten", ""), tt.get("gt", ""), *tt.get("tieu_de", [])]))
@@ -313,7 +377,7 @@ def chay(cfg: dict, so_moi_chu_de: int = 10, so_ngay: int = 60, tim_min: int = 1
             tk["kênh được quét"] += 1
             try:
                 nghi([3, 7])
-                page.goto(k["Link kênh"], wait_until="domcontentloaded")
+                page.goto(k.get("Link mở") or k["Link kênh"], wait_until="domcontentloaded")
                 time.sleep(4)
                 rednote._cuon(page, 2)
                 tat_ca = page.evaluate(JS_THE_BAI)

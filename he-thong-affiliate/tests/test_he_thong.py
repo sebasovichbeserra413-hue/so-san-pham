@@ -449,3 +449,18 @@ def test_tim_file_shopee_moi_tai_ve(tmp_path):
     assert ten == {"Lấy_link_sản_phẩm_hàng_loạt20261214.csv", "Lay link san pham hang loat (1).xlsx"}
     assert {p.name for p in shopee.tim_file_moi_tai_ve(tmp_path, {"Lay link san pham hang loat (1).xlsx"})} == \
         {"Lấy_link_sản_phẩm_hàng_loạt20261214.csv"}
+
+
+def test_gom_chu_de_doc_danh_sach_follow_tu_json():
+    from aff import gom_chu_de as g
+
+    j = {"data": {"users": [
+        {"user_id": "5f0a1b2c3d4e5f6a7b8c9d0e", "nickname": "一只姚", "xsec_token": "TK1", "desc": "x"},
+        {"userid": "60aabbccddeeff0011223344", "nick_name": "日食记"},
+        {"user_id": "abc", "nickname": "id sai"}]},
+         "other": [{"note": {"user": {"user_id": "70aabbccddeeff0011223399", "nickname": "Người lạ"}}}]}
+    kq = {}
+    g.tim_nguoi_dung_json(j, kq)
+    assert set(kq) == {"5f0a1b2c3d4e5f6a7b8c9d0e", "60aabbccddeeff0011223344", "70aabbccddeeff0011223399"}
+    giu = g.loc_theo_ten_tren_man_hinh(kq, "Đang theo dõi\n一只姚\n日食记\n")
+    assert set(giu) == {"5f0a1b2c3d4e5f6a7b8c9d0e", "60aabbccddeeff0011223344"} and giu["5f0a1b2c3d4e5f6a7b8c9d0e"]["token"] == "TK1"
