@@ -21,6 +21,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from . import dung_video, rednote
+from .phien_ban import PHIEN_BAN
 from .tienich import DU_LIEU, GOC, KhoaTienTrinh, NhatKy, bo_dau, nghi, so_luot
 from .trinh_duyet import chup_loi, mo, trang_moi
 
@@ -400,6 +401,7 @@ def chay(cfg: dict, so_moi_chu_de: int = 10, so_ngay: int = 60, tim_min: int = 1
     tk = collections.Counter()      # số liệu chẩn đoán: cho biết công cụ dừng ở bước nào
     mau: list[str] = []             # vài bài mẫu lỗi, ghi thẳng vào báo cáo
 
+    nk.tin("gom_chu_de", f"Bản công cụ: {PHIEN_BAN} · thư mục {GOC}")
     print("▶ Bắt đầu: mở trình duyệt của công cụ (nếu đứng yên lâu, xem dòng báo ⏳ phía dưới)...", flush=True)
     try:
         with KhoaTienTrinh(), mo(cfg) as ctx:
@@ -509,7 +511,7 @@ def chay(cfg: dict, so_moi_chu_de: int = 10, so_ngay: int = 60, tim_min: int = 1
 
 def ghi_bao_cao(ra_goc: Path, ket_qua: dict, ung_vien: dict, nk, tk=None, mau=None) -> Path:
     ra_goc.mkdir(parents=True, exist_ok=True)
-    dong = [f"BÁO CÁO GOM VIDEO THEO CHỦ ĐỀ — {datetime.now():%d/%m/%Y %H:%M}", ""]
+    dong = [f"BÁO CÁO GOM VIDEO THEO CHỦ ĐỀ — {datetime.now():%d/%m/%Y %H:%M}", f"Bản công cụ: {PHIEN_BAN}", ""]
     for ma, ds in ket_qua.items():
         cd = CHU_DE[ma]
         dong.append(f"■ {cd['ten']} (ngách sản phẩm {cd['ngach']}): {len(ds)} video sẵn sàng "

@@ -18,7 +18,8 @@ import yaml
 GOC = Path(__file__).resolve().parent
 DU_LIEU = GOC / "du_lieu"
 CFG = GOC / "config.yaml"
-PHIEN_BAN = "15/12-h · chỉ mở bài video, đọc loại bài từ dữ liệu kênh"
+sys.path.insert(0, str(GOC))
+from aff.phien_ban import PHIEN_BAN  # noqa: E402
 COC_COC = "C:/Program Files/CocCoc/Browser/Application/browser.exe"
 
 
