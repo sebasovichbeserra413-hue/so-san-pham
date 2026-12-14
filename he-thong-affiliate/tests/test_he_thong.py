@@ -398,3 +398,26 @@ def test_dung_giu_nguyen_che_chu(tmp_path):
     dai = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(ra)],
                                capture_output=True, text=True, check=True).stdout)
     assert abs(dai - 12) < 1.0                            # giữ nguyên độ dài, không cắt
+
+
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="cần ffmpeg")
+def test_do_vi_tri_chu(tmp_path):
+    """Chỉ làm mờ ô nhỏ quanh chữ có sẵn, không phủ cả bề ngang/dải lớn."""
+    from aff import dung_video as dv
+
+    font = next((p for p in ["/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",
+                             "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"] if Path(p).exists()), None)
+    if not font:
+        pytest.skip("không có font để vẽ chữ")
+    f = tmp_path / "chu.mp4"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i",
+                    "mandelbrot=size=720x1280:rate=30,trim=duration=6", "-vf",
+                    f"drawtext=fontfile={font}:text='ABCDEFGHIJ abcdefg':fontsize=60:fontcolor=white:borderw=4:"
+                    f"bordercolor=black:x=(w-tw)/2:y=150,drawtext=fontfile={font}:text='Subtitle line here':"
+                    f"fontsize=40:fontcolor=white:borderw=3:bordercolor=black:x=(w-tw)/2:y=1020",
+                    "-c:v", "libx264", "-t", "6", str(f)], check=True)
+    o = dv.tim_vung_chu(dv._khung_xam(f, 6))
+    assert len(o) == 2
+    (x1, y1, w1, h1), (x2, y2, w2, h2) = sorted(o, key=lambda v: v[1])
+    assert 150 < y1 < 260 and h1 < 200 and w1 < 1000       # tiêu đề ~ y=225 trên khung 1080x1920
+    assert 1450 < y2 < 1560 and h2 < 150 and w2 < 1000     # phụ đề ~ y=1530

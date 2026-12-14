@@ -210,16 +210,15 @@ def doc_dan_tay() -> dict[str, str]:
 
 def lay_kenh_dang_follow(page, trang_chu: str, nk) -> list[dict]:
     """Mở hồ sơ của chính mình -> bấm 'Đang follow (关注)' -> cuộn danh sách -> lấy link kênh."""
-    page.goto(trang_chu + "/explore", wait_until="domcontentloaded")
-    time.sleep(5)
-    link_minh = page.evaluate(JS_LINK_HO_SO_MINH)
+    ma_minh = rednote.cho_dang_nhap(page, trang_chu, nk) or ""
+    link_minh = f"{trang_chu}/user/profile/{ma_minh}" if ma_minh else page.evaluate(JS_LINK_HO_SO_MINH)
     if not link_minh:
-        nk.canh("gom_chu_de", "Không tìm thấy hồ sơ của bạn trên Rednote (chưa đăng nhập?). "
-                              f"{chup_loi(page, 'rednote_ho_so')}")
+        nk.canh("gom_chu_de", "Đã vào Rednote nhưng không tìm thấy trang cá nhân của bạn để đọc danh sách follow. "
+                              f"Hãy dán link các kênh vào {FILE_DAN_TAY}. {chup_loi(page, 'rednote_ho_so')}")
         return []
     page.goto(link_minh, wait_until="domcontentloaded")
     time.sleep(4)
-    ma_minh = link_minh.split("/user/profile/")[1].split("?")[0]
+    ma_minh = ma_minh or link_minh.split("/user/profile/")[1].split("?")[0]
     for chu in ("关注", "Following", "Đang theo dõi"):
         nut = page.locator(".user-interactions >> text=" + chu).first
         if nut.count() == 0:

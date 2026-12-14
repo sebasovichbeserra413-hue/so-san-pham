@@ -53,6 +53,14 @@ Lỗi thường gặp:
 - *PERMISSION_DENIED / 403*: chưa chia sẻ Sheet cho email ở bước 7, hoặc chưa bật 2 API ở bước 3.
 - *Không tạo được key* (báo bị chính sách tổ chức chặn): Gmail công ty/trường học thường bị khóa. Dùng Gmail cá nhân.
 
+### 0c. Đổi sang nick Facebook khác
+
+Tab **Cài đặt lần đầu** → **4. Đăng nhập tài khoản** → **👤 Đổi sang nick Facebook khác…** (hoặc `python run.py doi-nick-fb`):
+1. Đóng mọi cửa sổ Cốc Cốc của công cụ đang mở.
+2. Công cụ đăng xuất nick Facebook cũ khỏi trình duyệt của công cụ. Rednote và Zalo vẫn giữ đăng nhập.
+3. Cửa sổ Facebook mở ra: đăng nhập nick mới, xong thì **đóng cửa sổ** để lưu.
+4. Nick mới phải là quản trị viên (hoặc có quyền đăng bài) của các Trang trong tab TRANG. Trang khác thì sửa *Page ID* trong tab TRANG.
+
 ### 0b. Gom video theo chủ đề từ các kênh Rednote đang follow
 
 Nút **📚 Gom video theo chủ đề…** (tab Vận hành → Chuẩn bị), hoặc lệnh `python run.py gom-chu-de`:
@@ -60,7 +68,8 @@ Nút **📚 Gom video theo chủ đề…** (tab Vận hành → Chuẩn bị), 
 2. Xếp mỗi kênh vào 1 trong 5 chủ đề: **Tip thời trang, Tip make up, Dưỡng da, Làm đồ ăn, Làm đồ decor**, dựa trên tên kênh, phần giới thiệu và tiêu đề bài đăng. Kết quả nằm ở `du_lieu\gom_chu_de\kenh.csv`.
    - Xếp sai: sửa cột *Chủ đề* (ghi đúng tên chủ đề như trên) và ghi `tay` vào cột *Cách xếp*. Lần sau máy giữ nguyên.
 3. Mỗi chủ đề: chỉ lấy **video** đăng trong 60 ngày gần đây, đủ số tim tối thiểu, dài không quá 3 phút. Xếp theo **số tim giảm dần**, tải về top 10 (đổi được trong hộp thoại).
-4. Dựng **giữ nguyên nội dung**: không cắt, không đảo cảnh. Dải chữ Trung có sẵn ở trên và dưới khung hình được làm mờ, đè chữ tiếng Việt lên đúng chỗ đó, kèm giọng đọc tiếng Việt và nhạc nền. Vị trí dải chữ chỉnh ở `video.che_chu` trong `config.yaml` (tỉ lệ chiều cao khung hình).
+4. Dựng **giữ nguyên nội dung**: không cắt, không đảo cảnh. Công cụ **tự dò chỗ có chữ Trung** (tiêu đề, phụ đề) và chỉ làm mờ trắng **một ô nhỏ vừa khít chữ**, rồi đè chữ tiếng Việt cỡ gọn lên đúng ô đó, kèm giọng đọc tiếng Việt và nhạc nền. Video không có chữ thì không làm mờ gì. Muốn dùng vùng cố định thay vì tự dò: đặt `video.che_chu.tu_dong: false` trong `config.yaml`.
+   - Đầu mỗi lần chạy, công cụ kiểm tra Rednote đã đăng nhập chưa. Nếu bị đăng xuất, nhật ký báo và **chờ 5 phút** để bạn quét QR ngay trong cửa sổ Cốc Cốc của công cụ, sau đó tự chạy tiếp.
 5. Kết quả ở `du_lieu\gom_chu_de\<ngày>\<Chủ đề>\`:
    - `01_xxxx.mp4`, `02_xxxx.mp4`…: video đã dựng, số nhỏ = nhiều tim hơn;
    - file `.txt` cùng tên: link nguồn, số tim, ngày đăng gốc, lời đọc và **caption để đăng Page**;
@@ -201,6 +210,7 @@ python run.py xuat-link          # xuất file tạo link hàng loạt cho Shope
 python run.py nhap-link          # nhập file link rút gọn trong nhap\\link_shopee
 python run.py cap-nhat           # tải bản mới nhất từ GitHub, giữ nguyên cấu hình + dữ liệu
 python run.py gom-chu-de --moi-chu-de 10 --so-ngay 60 --tim-min 500  # gom video theo chủ đề từ kênh đang follow
+python run.py doi-nick-fb        # đăng xuất nick Facebook cũ, đăng nhập nick mới (giữ Rednote)
 <lệnh> --thu                      # chạy thử: không mở trình duyệt, không đăng, không gửi Zalo
 ```
 

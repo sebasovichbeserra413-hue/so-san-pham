@@ -42,6 +42,56 @@ JS_CHI_TIET = """() => {
 }"""
 
 
+# Trạng thái đăng nhập: đọc dữ liệu trang + thanh bên (mục "Tôi/我" chỉ có khi đã đăng nhập)
+JS_DANG_NHAP = """() => {
+  const s = window.__INITIAL_STATE__ || {}, u = s.user || {};
+  const g = v => (v && typeof v === 'object' && ('_value' in v || '_rawValue' in v)) ? (v._value ?? v._rawValue) : v;
+  const info = g(u.userInfo) || {};
+  const ben = document.querySelector('.side-bar a[href*="/user/profile/"], li.user a[href*="/user/profile/"]');
+  const id_ben = ben ? ben.href.split('/user/profile/')[1].split('?')[0] : '';
+  const nut_dn = document.querySelector('.login-btn, #login-btn, .login-container, .qrcode-img');
+  const ok = g(u.loggedIn) === true || !!id_ben || (!!info.userId && !info.guest && !nut_dn);
+  return {ok, ro: ok || !!nut_dn || g(u.loggedIn) === false, id: id_ben || (ok ? info.userId || '' : '')};
+}"""
+
+
+def cho_dang_nhap(page, trang_chu: str, nk, cho_giay: int = 300) -> str:
+    """Mở Rednote; nếu đang bị đăng xuất thì chờ người dùng quét QR ngay trong cửa sổ của công cụ.
+    Trả về mã tài khoản của bạn ("" nếu không biết), báo lỗi nếu hết giờ chờ mà vẫn chưa đăng nhập."""
+    page.goto(trang_chu + "/explore", wait_until="domcontentloaded")
+    time.sleep(5)
+    tt = page.evaluate(JS_DANG_NHAP)
+    if tt["ok"] or not tt["ro"]:
+        return tt["id"]
+    nk.canh("rednote", "Rednote ĐANG BỊ ĐĂNG XUẤT trong cửa sổ của công cụ. Hãy quét mã QR (hoặc bấm Đăng nhập) "
+                       f"NGAY TRONG CỬA SỔ CỐC CỐC VỪA MỞ — công cụ đợi {cho_giay // 60} phút rồi tự chạy tiếp. "
+                       f"{chup_loi(page, 'rednote_dang_xuat')}")
+    try:
+        page.bring_to_front()
+        page.locator(".login-btn, #login-btn").first.click(timeout=3000)
+    except Exception:  # noqa: BLE001
+        pass
+    het = time.time() + cho_giay
+    lan = 0
+    while time.time() < het:
+        time.sleep(5)
+        lan += 1
+        try:
+            if lan % 6 == 0 and not page.locator(".qrcode-img, .login-container").count():
+                page.goto(trang_chu + "/explore", wait_until="domcontentloaded")
+                time.sleep(3)
+            tt = page.evaluate(JS_DANG_NHAP)
+        except Exception:  # noqa: BLE001  (trang đang tải lại sau khi đăng nhập)
+            continue
+        if tt["ok"]:
+            nk.tin("rednote", "✅ Đã đăng nhập Rednote, chạy tiếp.")
+            page.goto(trang_chu + "/explore", wait_until="domcontentloaded")
+            time.sleep(4)
+            return page.evaluate(JS_DANG_NHAP)["id"]
+    raise RuntimeError("Rednote chưa đăng nhập trong cửa sổ của công cụ. Bấm '4. Đăng nhập tài khoản' (tab Cài đặt "
+                       "lần đầu), đăng nhập Rednote, ĐÓNG cửa sổ đó rồi chạy lại.")
+
+
 def ma_bai(link: str) -> str:
     m = re.search(r"/(?:explore|discovery/item)/([0-9a-f]{20,})", link) or re.search(r"/([0-9a-f]{24})(?:\?|$)", link)
     return m.group(1) if m else ""
@@ -122,6 +172,13 @@ def tim_video(ctx, kho, cfg, nk, nhu_cau: list[dict]) -> int:
     page = trang_moi(ctx)
     them: list[dict] = []
     con_can = {n["Mã SP"]: n for n in nhu_cau if n["can"] > 0}
+    if not con_can:
+        return 0
+    try:
+        cho_dang_nhap(page, trang_chu, nk, cho_giay=180)
+    except RuntimeError as e:
+        nk.loi("rednote", str(e))
+        return 0
 
     def xu_ly(link, tai_khoan_mac_dinh="", ngach_nguon="", sp_dich=None):
         m = ma_bai(link)

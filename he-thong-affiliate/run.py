@@ -104,6 +104,26 @@ def lenh_dang_nhap(cfg, chon: str):
         input("Đăng nhập xong thì bấm Enter tại đây... ")
 
 
+def lenh_doi_nick_fb(cfg):
+    """Đăng xuất nick Facebook cũ khỏi hồ sơ trình duyệt của công cụ (giữ Rednote/Zalo), rồi mở Facebook để đăng nhập nick mới."""
+    import re
+
+    from aff.trinh_duyet import mo, mo_de_dang_nhap
+
+    print("Đang đăng xuất nick Facebook cũ khỏi trình duyệt của công cụ (Rednote, Zalo giữ nguyên)...", flush=True)
+    with mo(cfg) as ctx:
+        ctx.clear_cookies(domain=re.compile(r"(^|\.)(facebook|messenger)\.com$"))
+    print("✅ Đã đăng xuất nick cũ. Mở Facebook: đăng nhập NICK MỚI rồi ĐÓNG cửa sổ để lưu.")
+    print("⏳ Đang chờ bạn đóng cửa sổ Cốc Cốc... (trong lúc chờ, các nút khác tạm khóa)", flush=True)
+    if mo_de_dang_nhap(cfg, ["https://www.facebook.com/"]) >= 0:
+        print("Đã lưu nick Facebook mới. Nhớ kiểm tra: nick mới phải quản lý được các Trang trong tab TRANG "
+              "(Page ID đúng). Bấm 'Thử nhanh Rednote' với Page ID để đăng thử 1 Reel nếu cần.")
+        return
+    with mo(cfg) as ctx:
+        ctx.new_page().goto("https://www.facebook.com/")
+        input("Đăng nhập nick mới xong thì bấm Enter tại đây... ")
+
+
 def lenh_cai_lich(cfg):
     if sys.platform != "win32":
         sys.exit("Lệnh này chỉ chạy trên Windows.")
@@ -132,7 +152,7 @@ def main():
     ap = argparse.ArgumentParser(description="Hệ thống Shopee Affiliate → Rednote → Reels Facebook")
     ap.add_argument("lenh", choices=[
         "khoi-tao", "dang-nhap", "nhap-san-pham", "chuan-bi", "dang-bai", "theo-doi", "chot-ca", "chay-dem",
-        "dung-thu", "thu-nhanh", "xuat-link", "nhap-link", "tim-sp-api", "gom-chu-de", "cap-nhat", "mo-khoa", "trang-thai", "cai-lich"])
+        "dung-thu", "thu-nhanh", "xuat-link", "nhap-link", "tim-sp-api", "gom-chu-de", "doi-nick-fb", "cap-nhat", "mo-khoa", "trang-thai", "cai-lich"])
     ap.add_argument("tham_so", nargs="?", help="mo-khoa: tên bước | dung-thu: file video")
     ap.add_argument("--thu", action="store_true", help="chạy thử: không mở trình duyệt, không đăng, không gửi Zalo")
     ap.add_argument("--ngay", help="YYYY-MM-DD (mặc định: hôm nay / ca vừa kết thúc)")
@@ -158,6 +178,8 @@ def main():
         return
     if a.lenh == "dang-nhap":
         return lenh_dang_nhap(cfg, a.trang)
+    if a.lenh == "doi-nick-fb":
+        return lenh_doi_nick_fb(cfg)
     if a.lenh == "cai-lich":
         return lenh_cai_lich(cfg)
     if a.lenh == "thu-nhanh":

@@ -51,7 +51,10 @@ def mo(cfg: dict):
     ho_so = duong_dan(td["thu_muc_ho_so"])
     ho_so.mkdir(parents=True, exist_ok=True)
     tham_so = dict(user_data_dir=str(ho_so), headless=bool(td.get("an_cua_so")), viewport=None,
-                   locale="vi-VN", accept_downloads=True, args=["--start-maximized"])
+                   locale="vi-VN", accept_downloads=True,
+                   # ẩn dấu hiệu "đang bị điều khiển tự động": Rednote hay tự đăng xuất / chặn khi thấy dấu hiệu này
+                   ignore_default_args=["--enable-automation"],
+                   args=["--start-maximized", "--disable-blink-features=AutomationControlled"])
     exe = tim_trinh_duyet(cfg)  # Cốc Cốc -> Chrome -> Chromium dự phòng
     if exe:
         tham_so["executable_path"] = exe

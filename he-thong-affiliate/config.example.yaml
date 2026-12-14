@@ -83,9 +83,10 @@ video:
   cat_cuoi_giay: 0.3
   cat_tren_phan_tram: 0                # cắt bớt mép trên (vd 8 = 8%) nếu nguồn có dải chữ thừa
   cat_duoi_phan_tram: 0
-  che_chu:                             # dải chữ có sẵn cần làm mờ để đè chữ Việt (tỉ lệ chiều cao khung, 0 = mép trên)
-    tren: [0.05, 0.17]                 # dải tiêu đề phía trên
-    duoi: [0.70, 0.86]                 # dải phụ đề phía dưới
+  che_chu:                             # che chữ Trung có sẵn trong video (chức năng gom video theo chủ đề)
+    tu_dong: true                      # true = tự dò đúng chỗ có chữ, chỉ làm mờ trắng 1 ô nhỏ quanh chữ
+    tren: [0.06, 0.12]                 # chỉ dùng khi tu_dong: false (tỉ lệ chiều cao khung, 0 = mép trên)
+    duoi: [0.74, 0.80]
   am_luong_goc: 0.15
   am_luong_nhac: 0.12
   giong_doc: "windows"                 # windows = giọng có sẵn trong máy | edge = giọng Microsoft online

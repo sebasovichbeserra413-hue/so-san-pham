@@ -18,7 +18,7 @@ import yaml
 GOC = Path(__file__).resolve().parent
 DU_LIEU = GOC / "du_lieu"
 CFG = GOC / "config.yaml"
-PHIEN_BAN = "14/12-d · gom video theo chủ đề"
+PHIEN_BAN = "15/12-a · mờ chữ gọn, chờ đăng nhập Rednote, đổi nick FB"
 COC_COC = "C:/Program Files/CocCoc/Browser/Application/browser.exe"
 
 
@@ -372,6 +372,18 @@ class BangDieuKhien(tk.Tk):
 
         ttk.Button(k, text="Mở trình duyệt", style="Lon.TButton", command=mo).pack(fill="x")
 
+        def doi_nick():
+            if not messagebox.askyesno("Đổi nick Facebook", (
+                    "Công cụ sẽ ĐĂNG XUẤT nick Facebook hiện tại khỏi trình duyệt của công cụ (Rednote, Zalo giữ nguyên), "
+                    "rồi mở trang Facebook để bạn đăng nhập nick mới.\n\n"
+                    "• Nick mới phải là quản trị viên (hoặc có quyền đăng bài) của các Trang trong tab TRANG.\n"
+                    "• Đăng nhập xong hãy ĐÓNG cửa sổ đó để lưu.\n\nTiếp tục?"), parent=hop):
+                return
+            hop.destroy()
+            self.chay(["doi-nick-fb"])
+
+        ttk.Button(k, text="👤 Đổi sang nick Facebook khác…", command=doi_nick).pack(fill="x", pady=(8, 0))
+
     def bat_lich(self):
         if sys.platform != "win32":
             messagebox.showinfo("Chỉ trên Windows", "Bật lịch chỉ làm được trên Windows.")
@@ -514,7 +526,7 @@ class BangDieuKhien(tk.Tk):
     def chay(self, tham_so: list[str], stdin: bool = False, sau=None):
         if self.dang_chay and self.dang_chay.poll() is None:
             them = ("\n\nCông cụ đang chờ bạn ĐÓNG cửa sổ Cốc Cốc đăng nhập. Đóng cửa sổ đó là xong."
-                    if self.ten_tac_vu == "dang-nhap" else "")
+                    if self.ten_tac_vu in ("dang-nhap", "doi-nick-fb") else "")
             messagebox.showwarning("Đang bận", f"Đang chạy: {self.ten_tac_vu}. Đợi xong hoặc bấm 'Dừng tác vụ' "
                                                f"ở góc dưới.{them}")
             return None
