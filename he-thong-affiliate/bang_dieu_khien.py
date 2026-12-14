@@ -18,7 +18,7 @@ import yaml
 GOC = Path(__file__).resolve().parent
 DU_LIEU = GOC / "du_lieu"
 CFG = GOC / "config.yaml"
-PHIEN_BAN = "15/12-c · nhập file Shopee 1 nút"
+PHIEN_BAN = "15/12-d · báo cáo gom video có chẩn đoán"
 COC_COC = "C:/Program Files/CocCoc/Browser/Application/browser.exe"
 
 
