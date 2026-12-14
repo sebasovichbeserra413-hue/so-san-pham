@@ -18,7 +18,7 @@ import yaml
 GOC = Path(__file__).resolve().parent
 DU_LIEU = GOC / "du_lieu"
 CFG = GOC / "config.yaml"
-PHIEN_BAN = "15/12-b · nối Google Sheet không cần file khóa"
+PHIEN_BAN = "15/12-c · nhập file Shopee 1 nút"
 COC_COC = "C:/Program Files/CocCoc/Browser/Application/browser.exe"
 
 
@@ -192,7 +192,9 @@ class BangDieuKhien(tk.Tk):
 
         nhom = [
             ("Chuẩn bị", [
-                ("🛒 Thêm file sản phẩm…", self.them_sp, "Chọn file Shopee (kể cả file Lấy link hàng loạt): tự lọc, chỉ SP đạt lên Sheet"),
+                ("⚡ Nhập file Shopee mới tải về", self.nhap_tai_xuong,
+                 "Tự tìm file 'Lấy link hàng loạt' trong Tải xuống → lọc → lên Sheet"),
+                ("🛒 Thêm file sản phẩm…", self.them_sp, "Tự chọn file khác (Excel/CSV Shopee)"),
                 ("🎬 Chuẩn bị video hôm nay", lambda: self.chay(["chuan-bi"]), "Lên lịch → tìm video Rednote → dựng"),
                 ("🧪 Dựng thử 1 video…", self.dung_thu, "Chọn 1 file .mp4 để xem chất lượng dựng"),
                 ("⚡ Thử nhanh Rednote…", self.thu_nhanh, "Tải video thật → dựng → (tùy chọn) đăng thử"),
@@ -451,6 +453,29 @@ class BangDieuKhien(tk.Tk):
                                "Laptop cần cắm sạc, để Sleep = Never. Bật ngay?"):
             self.chay(["cai-lich"])
 
+    def nhap_tai_xuong(self):
+        """Tìm file Shopee mới nhất trong thư mục Tải xuống, nhập luôn (không cần chọn file)."""
+        sys.path.insert(0, str(GOC))
+        from aff import shopee
+
+        ds_da = DU_LIEU / "da_nhap_tai_xuong.txt"
+        da = set(ds_da.read_text(encoding="utf-8").splitlines()) if ds_da.exists() else set()
+        fs = shopee.tim_file_moi_tai_ve(Path.home() / "Downloads", da)
+        if not fs:
+            if messagebox.askyesno("Chưa thấy file mới", (
+                    "Không thấy file 'Lấy link sản phẩm hàng loạt…' mới nào trong thư mục Tải xuống "
+                    "(7 ngày gần đây, chưa nhập).\n\nBạn muốn tự chọn file?")):
+                self.them_sp()
+            return
+        d = GOC / "nhap/san_pham"
+        d.mkdir(parents=True, exist_ok=True)
+        for f in fs:
+            shutil.copy(f, d / f.name)
+        DU_LIEU.mkdir(exist_ok=True)
+        ds_da.write_text("\n".join(sorted(da | {f.name for f in fs})), encoding="utf-8")
+        self.ghi(f"📥 Tìm thấy {len(fs)} file mới trong Tải xuống: " + ", ".join(f.name[:40] for f in fs) + "\n")
+        self.chay(["nhap-san-pham"], sau=mo_file_loc_moi)
+
     def them_sp(self):
         self._them_file("nhap/san_pham", "Chọn file sản phẩm Shopee (file 'Lấy link hàng loạt' dùng được luôn)",
                         ["nhap-san-pham"], sau=mo_file_loc_moi)
@@ -462,7 +487,9 @@ class BangDieuKhien(tk.Tk):
         self._them_file("nhap/bao_cao_shopee", "Chọn file báo cáo Shopee (click/đơn hàng)", None)
 
     def _them_file(self, dich, tieu_de, lenh, sau=None):
-        fs = filedialog.askopenfilenames(title=tieu_de, filetypes=[("Excel/CSV", "*.xlsx *.csv")])
+        tai_xuong = Path.home() / "Downloads"
+        fs = filedialog.askopenfilenames(title=tieu_de, filetypes=[("Excel/CSV", "*.xlsx *.csv")],
+                                         initialdir=str(tai_xuong) if tai_xuong.exists() else None)
         if not fs:
             return
         d = GOC / dich

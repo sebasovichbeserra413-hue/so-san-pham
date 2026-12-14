@@ -173,6 +173,22 @@ def diem(sp: dict) -> float:
     return round(hh_vnd * (1 + math.log10(1 + sp["Đã bán"]) / 3) * (1 + sp["HH Xtra %"] / 100) * he_so_tai_mua, 1)
 
 
+def tim_file_moi_tai_ve(thu_muc: Path, da_nhap: set[str], so_ngay: int = 7) -> list[Path]:
+    """File 'Lấy link sản phẩm hàng loạt…' (CSV/Excel) mới tải về từ Shopee Affiliate, chưa nhập lần nào."""
+    import time
+
+    if not thu_muc.exists():
+        return []
+    moc = time.time() - so_ngay * 86400
+    kq = []
+    for p in thu_muc.iterdir():
+        if p.suffix.lower() not in (".csv", ".xlsx", ".xlsm") or p.name in da_nhap:
+            continue
+        if chuan_hoa(p.stem).startswith(("laylinksanphamhangloat", "laylinksanpham")) and p.stat().st_mtime >= moc:
+            kq.append(p)
+    return sorted(kq, key=lambda p: p.stat().st_mtime)
+
+
 def nhap_san_pham(kho, cfg, nk) -> int:
     thu_muc = duong_dan(cfg["shopee"]["thu_muc_nhap"])
     thu_muc.mkdir(parents=True, exist_ok=True)

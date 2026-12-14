@@ -434,3 +434,18 @@ def test_apps_script_giu_nguyen_chu():
     assert f"const MA = '{ma}';" in nguon and "__MA_BI_MAT__" not in nguon
     for ham in ("khoi_tao", "dam_bao_tab", "ghi_lai", "doc", "them", "sua"):
         assert f"function {ham}(" in nguon
+
+
+def test_tim_file_shopee_moi_tai_ve(tmp_path):
+    import os, time
+
+    (tmp_path / "Lấy_link_sản_phẩm_hàng_loạt20261214.csv").write_text("a", encoding="utf-8")
+    (tmp_path / "Lay link san pham hang loat (1).xlsx").write_text("a", encoding="utf-8")
+    (tmp_path / "bao_cao_khac.csv").write_text("a", encoding="utf-8")
+    cu = tmp_path / "Lấy_link_sản_phẩm_hàng_loạt_cu.csv"
+    cu.write_text("a", encoding="utf-8")
+    os.utime(cu, (time.time() - 30 * 86400,) * 2)
+    ten = {p.name for p in shopee.tim_file_moi_tai_ve(tmp_path, set())}
+    assert ten == {"Lấy_link_sản_phẩm_hàng_loạt20261214.csv", "Lay link san pham hang loat (1).xlsx"}
+    assert {p.name for p in shopee.tim_file_moi_tai_ve(tmp_path, {"Lay link san pham hang loat (1).xlsx"})} == \
+        {"Lấy_link_sản_phẩm_hàng_loạt20261214.csv"}
