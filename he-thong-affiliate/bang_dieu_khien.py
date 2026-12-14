@@ -18,7 +18,7 @@ import yaml
 GOC = Path(__file__).resolve().parent
 DU_LIEU = GOC / "du_lieu"
 CFG = GOC / "config.yaml"
-PHIEN_BAN = "15/12-g · lấy link video nhiều cách + ghi mẫu lỗi"
+PHIEN_BAN = "15/12-h · chỉ mở bài video, đọc loại bài từ dữ liệu kênh"
 COC_COC = "C:/Program Files/CocCoc/Browser/Application/browser.exe"
 
 
