@@ -4,6 +4,7 @@ from __future__ import annotations
 import copy
 import json
 import os
+import sys
 import random
 import re
 import time
@@ -228,8 +229,32 @@ class CauDao:
 
 
 # ------------------------------------------------------------------ khóa tiến trình
+def _pid_con_song(pid: int) -> bool:
+    if pid <= 0:
+        return False
+    if sys.platform == "win32":
+        import ctypes
+
+        k = ctypes.windll.kernel32
+        h = k.OpenProcess(0x1000, False, pid)        # PROCESS_QUERY_LIMITED_INFORMATION
+        if not h:
+            return False
+        ma = ctypes.c_ulong()
+        ok = k.GetExitCodeProcess(h, ctypes.byref(ma))
+        k.CloseHandle(h)
+        return bool(ok) and ma.value == 259          # STILL_ACTIVE
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
 class KhoaTienTrinh:
-    """Chỉ cho 1 tác vụ dùng trình duyệt tại một thời điểm (các lịch có thể chồng giờ)."""
+    """Chỉ cho 1 tác vụ dùng trình duyệt tại một thời điểm (các lịch có thể chồng giờ).
+    Khóa của lần chạy đã bị tắt ngang (đóng cửa sổ, tắt máy) được tự xóa."""
 
     def __init__(self, cho_toi_da_phut: int = 40, cu_sau_gio: int = 4):
         self.file = DU_LIEU / "dang_chay.lock"
@@ -237,8 +262,17 @@ class KhoaTienTrinh:
         self.cu = cu_sau_gio * 3600
         DU_LIEU.mkdir(exist_ok=True)
 
+    def _chu_khoa_con_song(self) -> int | None:
+        """Trả về PID đang giữ khóa nếu tiến trình đó còn chạy, ngược lại None."""
+        try:
+            pid = int(self.file.read_text().strip() or 0)
+        except (OSError, ValueError):
+            return None
+        return pid if pid != os.getpid() and _pid_con_song(pid) else None
+
     def __enter__(self):
         bat_dau = time.time()
+        da_bao = False
         while True:
             try:
                 fd = os.open(self.file, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
@@ -246,12 +280,24 @@ class KhoaTienTrinh:
                 os.close(fd)
                 return self
             except FileExistsError:
-                if time.time() - self.file.stat().st_mtime > self.cu:
-                    self.file.unlink(missing_ok=True)  # khóa cũ do lần chạy bị tắt ngang
+                try:
+                    cu = time.time() - self.file.stat().st_mtime > self.cu
+                except FileNotFoundError:
                     continue
+                pid = self._chu_khoa_con_song()
+                if cu or pid is None:
+                    print("Xóa khóa của lần chạy trước đã bị tắt ngang.", flush=True)
+                    self.file.unlink(missing_ok=True)
+                    continue
+                if not da_bao:
+                    print(f"⏳ Đang chờ tác vụ khác (tiến trình {pid}) chạy xong vì chỉ chạy được 1 tác vụ dùng trình "
+                          "duyệt mỗi lúc. Nếu bạn không thấy tác vụ nào đang chạy: bấm 'Dừng tác vụ', rồi tắt các cửa "
+                          "sổ Cốc Cốc của công cụ.", flush=True)
+                    da_bao = True
                 if time.time() - bat_dau > self.cho:
                     raise TimeoutError("Một tác vụ khác đang chạy quá lâu, bỏ qua lần này.")
-                time.sleep(30)
+                time.sleep(5)
 
     def __exit__(self, *a):
         self.file.unlink(missing_ok=True)
+        return False

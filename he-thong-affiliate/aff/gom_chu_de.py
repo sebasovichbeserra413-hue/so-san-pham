@@ -365,95 +365,100 @@ def chay(cfg: dict, so_moi_chu_de: int = 10, so_ngay: int = 60, tim_min: int = 1
     ket_qua: dict[str, list[dict]] = {ma: [] for ma in chon}
     tk = collections.Counter()      # số liệu chẩn đoán: cho biết công cụ dừng ở bước nào
 
-    with KhoaTienTrinh(), mo(cfg) as ctx:
-        page = trang_moi(ctx)
-        kenh = cap_nhat_kenh(page, trang_chu, nk, quet_lai)
-        tk["kênh đọc được"] = len(kenh)
-        for k in kenh:
-            ma = ma_tu_ten(k.get("Chủ đề"))
-            if ma not in chon:
-                tk["kênh chưa xếp được chủ đề (bỏ qua)"] += 1
-                continue
-            tk["kênh được quét"] += 1
-            try:
-                nghi([3, 7])
-                page.goto(k.get("Link mở") or k["Link kênh"], wait_until="domcontentloaded")
-                time.sleep(4)
-                rednote._cuon(page, 2)
-                tat_ca = page.evaluate(JS_THE_BAI)
-            except Exception as e:  # noqa: BLE001
-                nk.canh("gom_chu_de", f"mở kênh {k['Tên kênh']} lỗi: {e} {chup_loi(page, 'kenh')}")
-                continue
-            the = [b for b in tat_ca if b["video"]]
-            if tat_ca and not the:   # không nhận ra biểu tượng play -> thử mở hết, bước sau tự lọc video
-                the = tat_ca
-            tk["bài thấy trên các kênh"] += len(tat_ca)
-            tk["bài video"] += len(the)
-            if not tat_ca:
-                nk.canh("gom_chu_de", f"Kênh {k['Tên kênh'] or k['Link kênh']}: không thấy bài nào "
-                                      f"(Rednote chưa tải hoặc đổi giao diện). {chup_loi(page, 'kenh_trong')}")
-            the.sort(key=lambda b: -(so_luot(b["tim"]) or 0))   # mở chi tiết các bài nhiều tim nhất trước
-            for b in the[:so_bai_moi_kenh]:
-                m = rednote.ma_bai(b["href"])
-                if not m or m in da_tai:
-                    tk["bài đã tải ở lần trước"] += 1
+    print("▶ Bắt đầu: mở trình duyệt của công cụ (nếu đứng yên lâu, xem dòng báo ⏳ phía dưới)...", flush=True)
+    try:
+        with KhoaTienTrinh(), mo(cfg) as ctx:
+            page = trang_moi(ctx)
+            kenh = cap_nhat_kenh(page, trang_chu, nk, quet_lai)
+            tk["kênh đọc được"] = len(kenh)
+            for k in kenh:
+                ma = ma_tu_ten(k.get("Chủ đề"))
+                if ma not in chon:
+                    tk["kênh chưa xếp được chủ đề (bỏ qua)"] += 1
                     continue
-                nghi(cfg["rednote"]["nghi_giua_trang_giay"])
+                tk["kênh được quét"] += 1
                 try:
-                    d = rednote.chi_tiet(page, b["href"])
+                    nghi([3, 7])
+                    page.goto(k.get("Link mở") or k["Link kênh"], wait_until="domcontentloaded")
+                    time.sleep(4)
+                    rednote._cuon(page, 2)
+                    tat_ca = page.evaluate(JS_THE_BAI)
                 except Exception as e:  # noqa: BLE001
-                    nk.canh("gom_chu_de", f"đọc bài {b['href']} lỗi: {e}")
-                    tk["lỗi mở bài"] += 1
+                    nk.canh("gom_chu_de", f"mở kênh {k['Tên kênh']} lỗi: {e} {chup_loi(page, 'kenh')}")
                     continue
-                if not d:
-                    tk["không đọc được dữ liệu bài (Rednote đổi giao diện?)"] += 1
-                    continue
-                if d.get("type") != "video" or not d.get("url"):
-                    tk["bỏ: không phải video / không lấy được link video"] += 1
-                    continue
-                ngay = datetime.fromtimestamp(int(d["time"]) / 1000) if d.get("time") else None
-                if ngay and ngay < moc:
-                    tk[f"bỏ: đăng quá {so_ngay} ngày"] += 1
-                    continue
-                if d["likes_so"] < tim_min:
-                    tk[f"bỏ: dưới {tim_min} tim"] += 1
-                    continue
-                if dai_toi_da and d.get("dur") and float(d["dur"]) > dai_toi_da:
-                    tk["bỏ: video quá dài"] += 1
-                    continue
-                tk["video đạt lọc"] += 1
-                d.update(ma=m, kenh=k["Tên kênh"] or d.get("user", ""), ngay=ngay.strftime("%Y-%m-%d") if ngay else "")
-                ung_vien[ma].append(d)
-        # mỗi chủ đề: nhiều tim nhất trước, tải & dựng top K
-        for ma, ds in ung_vien.items():
-            ds.sort(key=lambda d: -d["likes_so"])
-            thu_muc = ra_goc / CHU_DE[ma]["ten"]
-            for d in ds:
-                if len(ket_qua[ma]) >= so_moi_chu_de:
-                    break
-                stt = len(ket_qua[ma]) + 1
-                goc = DU_LIEU / "video_goc" / f"{d['ma']}.mp4"
-                goc.parent.mkdir(parents=True, exist_ok=True)
-                try:
-                    if not goc.exists():
-                        rednote.tai(ctx, d["url"], goc, trang_chu)
-                    nd = noi_dung(ma, d["ma"])
-                    thu_muc.mkdir(parents=True, exist_ok=True)
-                    ra = thu_muc / f"{stt:02d}_{d['ma'][:10]}.mp4"
-                    dung_video.dung(goc, ra, nd["Tiêu đề video"], nd["Lời bình"], cfg, giu_nguyen=True, che_chu=True)
-                except Exception as e:  # noqa: BLE001
-                    nk.canh("gom_chu_de", f"{ten_chu_de(ma)}: video {d['link']} lỗi: {str(e)[:200]}")
-                    continue
-                ra.with_suffix(".txt").write_text(
-                    f"CHỦ ĐỀ: {ten_chu_de(ma)}\nNGUỒN: {d['link']}\nKÊNH: {d['kenh']}\n"
-                    f"TIM: {d['likes_so']:,}\nNGÀY ĐĂNG GỐC: {d['ngay']}\nTIÊU ĐỀ GỐC: {d.get('title', '')}\n\n"
-                    f"CHỮ TRÊN VIDEO: {nd['Tiêu đề video']}\nLỜI ĐỌC: {nd['Lời bình']}\n\nCAPTION ĐĂNG PAGE:\n{nd['Caption']}\n",
-                    encoding="utf-8")
-                ket_qua[ma].append({**d, "file": ra, "nd": nd})
-                da_tai[d["ma"]] = {"Mã video": d["ma"], "Chủ đề": ten_chu_de(ma), "Link": d["link"],
-                                   "Tim": d["likes_so"], "Ngày tải": hom_nay, "File": str(ra)}
-                _ghi_csv(FILE_DA_TAI, ["Mã video", "Chủ đề", "Link", "Tim", "Ngày tải", "File"], list(da_tai.values()))
-                nk.tin("gom_chu_de", f"✅ {ten_chu_de(ma)} #{stt}: {d['likes_so']:,} tim · {d['kenh']} → {ra.name}")
+                the = [b for b in tat_ca if b["video"]]
+                if tat_ca and not the:   # không nhận ra biểu tượng play -> thử mở hết, bước sau tự lọc video
+                    the = tat_ca
+                tk["bài thấy trên các kênh"] += len(tat_ca)
+                tk["bài video"] += len(the)
+                if not tat_ca:
+                    nk.canh("gom_chu_de", f"Kênh {k['Tên kênh'] or k['Link kênh']}: không thấy bài nào "
+                                          f"(Rednote chưa tải hoặc đổi giao diện). {chup_loi(page, 'kenh_trong')}")
+                the.sort(key=lambda b: -(so_luot(b["tim"]) or 0))   # mở chi tiết các bài nhiều tim nhất trước
+                for b in the[:so_bai_moi_kenh]:
+                    m = rednote.ma_bai(b["href"])
+                    if not m or m in da_tai:
+                        tk["bài đã tải ở lần trước"] += 1
+                        continue
+                    nghi(cfg["rednote"]["nghi_giua_trang_giay"])
+                    try:
+                        d = rednote.chi_tiet(page, b["href"])
+                    except Exception as e:  # noqa: BLE001
+                        nk.canh("gom_chu_de", f"đọc bài {b['href']} lỗi: {e}")
+                        tk["lỗi mở bài"] += 1
+                        continue
+                    if not d:
+                        tk["không đọc được dữ liệu bài (Rednote đổi giao diện?)"] += 1
+                        continue
+                    if d.get("type") != "video" or not d.get("url"):
+                        tk["bỏ: không phải video / không lấy được link video"] += 1
+                        continue
+                    ngay = datetime.fromtimestamp(int(d["time"]) / 1000) if d.get("time") else None
+                    if ngay and ngay < moc:
+                        tk[f"bỏ: đăng quá {so_ngay} ngày"] += 1
+                        continue
+                    if d["likes_so"] < tim_min:
+                        tk[f"bỏ: dưới {tim_min} tim"] += 1
+                        continue
+                    if dai_toi_da and d.get("dur") and float(d["dur"]) > dai_toi_da:
+                        tk["bỏ: video quá dài"] += 1
+                        continue
+                    tk["video đạt lọc"] += 1
+                    d.update(ma=m, kenh=k["Tên kênh"] or d.get("user", ""), ngay=ngay.strftime("%Y-%m-%d") if ngay else "")
+                    ung_vien[ma].append(d)
+            # mỗi chủ đề: nhiều tim nhất trước, tải & dựng top K
+            for ma, ds in ung_vien.items():
+                ds.sort(key=lambda d: -d["likes_so"])
+                thu_muc = ra_goc / CHU_DE[ma]["ten"]
+                for d in ds:
+                    if len(ket_qua[ma]) >= so_moi_chu_de:
+                        break
+                    stt = len(ket_qua[ma]) + 1
+                    goc = DU_LIEU / "video_goc" / f"{d['ma']}.mp4"
+                    goc.parent.mkdir(parents=True, exist_ok=True)
+                    try:
+                        if not goc.exists():
+                            rednote.tai(ctx, d["url"], goc, trang_chu)
+                        nd = noi_dung(ma, d["ma"])
+                        thu_muc.mkdir(parents=True, exist_ok=True)
+                        ra = thu_muc / f"{stt:02d}_{d['ma'][:10]}.mp4"
+                        dung_video.dung(goc, ra, nd["Tiêu đề video"], nd["Lời bình"], cfg, giu_nguyen=True, che_chu=True)
+                    except Exception as e:  # noqa: BLE001
+                        nk.canh("gom_chu_de", f"{ten_chu_de(ma)}: video {d['link']} lỗi: {str(e)[:200]}")
+                        continue
+                    ra.with_suffix(".txt").write_text(
+                        f"CHỦ ĐỀ: {ten_chu_de(ma)}\nNGUỒN: {d['link']}\nKÊNH: {d['kenh']}\n"
+                        f"TIM: {d['likes_so']:,}\nNGÀY ĐĂNG GỐC: {d['ngay']}\nTIÊU ĐỀ GỐC: {d.get('title', '')}\n\n"
+                        f"CHỮ TRÊN VIDEO: {nd['Tiêu đề video']}\nLỜI ĐỌC: {nd['Lời bình']}\n\nCAPTION ĐĂNG PAGE:\n{nd['Caption']}\n",
+                        encoding="utf-8")
+                    ket_qua[ma].append({**d, "file": ra, "nd": nd})
+                    da_tai[d["ma"]] = {"Mã video": d["ma"], "Chủ đề": ten_chu_de(ma), "Link": d["link"],
+                                       "Tim": d["likes_so"], "Ngày tải": hom_nay, "File": str(ra)}
+                    _ghi_csv(FILE_DA_TAI, ["Mã video", "Chủ đề", "Link", "Tim", "Ngày tải", "File"], list(da_tai.values()))
+                    nk.tin("gom_chu_de", f"✅ {ten_chu_de(ma)} #{stt}: {d['likes_so']:,} tim · {d['kenh']} → {ra.name}")
+    except Exception as e:  # noqa: BLE001  (vẫn ghi báo cáo để biết dừng ở đâu)
+        nk.loi("gom_chu_de", f"Dừng giữa chừng: {e}")
+        tk[f"LỖI làm dừng: {str(e)[:200]}"] += 1
     return ghi_bao_cao(ra_goc, ket_qua, ung_vien, nk, tk)
 
 

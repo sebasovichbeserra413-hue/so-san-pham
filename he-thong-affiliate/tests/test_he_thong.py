@@ -464,3 +464,17 @@ def test_gom_chu_de_doc_danh_sach_follow_tu_json():
     assert set(kq) == {"5f0a1b2c3d4e5f6a7b8c9d0e", "60aabbccddeeff0011223344", "70aabbccddeeff0011223399"}
     giu = g.loc_theo_ten_tren_man_hinh(kq, "Đang theo dõi\n一只姚\n日食记\n")
     assert set(giu) == {"5f0a1b2c3d4e5f6a7b8c9d0e", "60aabbccddeeff0011223344"} and giu["5f0a1b2c3d4e5f6a7b8c9d0e"]["token"] == "TK1"
+
+
+def test_khoa_tien_trinh_tu_xoa_khoa_cu(tmp_path, monkeypatch):
+    monkeypatch.setattr(tienich, "DU_LIEU", tmp_path)
+    khoa = tmp_path / "dang_chay.lock"
+    khoa.write_text("999999999")                      # tiến trình không tồn tại = lần chạy trước bị tắt ngang
+    with tienich.KhoaTienTrinh():
+        assert khoa.read_text() == str(__import__("os").getpid())
+    assert not khoa.exists()
+    # lỗi trong khối with phải truyền ra ngoài (trước đây bị nuốt mất)
+    with pytest.raises(ValueError):
+        with tienich.KhoaTienTrinh():
+            raise ValueError("x")
+    assert not khoa.exists()
